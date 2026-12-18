@@ -16,6 +16,7 @@ const SMART = {
   applied: { label: "지원 완료", icon: "check" },
   check: { label: "확인 필요", icon: "question" },
   past: { label: "지난 공고", icon: "archive" },
+  excluded: { label: "제외한 공고", icon: "ban" },
 };
 const STATUS = [
   { v: "", label: "검토 전", color: "var(--gray)" },
@@ -76,6 +77,7 @@ const ICONS = {
   ext: '<path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
   search: '<circle cx="7" cy="7" r="4.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10.4 10.4 3.2 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   close: '<path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  ban: '<circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3.9 12.1 12.1 3.9" stroke="currentColor" stroke-width="1.4"/>',
 };
 const icon = (name, extra = "") => `<svg viewBox="0 0 16 16" ${extra}>${ICONS[name]}</svg>`;
 
@@ -279,6 +281,9 @@ let store;
 
 /* ───────────── 필터 & 정렬 ───────────── */
 function inLocation(j, loc) {
+  const excluded = (j.status || "") === "pass";
+  if (loc.type === "smart" && loc.key === "excluded") return excluded;
+  if (excluded) return false; // 제외한 공고는 다른 목록에서 숨김
   if (loc.type === "board") return (j.board === loc.key || (j.pending && (!j.board || j.board === "auto"))) && !isPast(j);
   if (loc.type === "platform") {
     const p = PLATFORMS.some((x) => x.v === j.platform) ? j.platform : "기타";
