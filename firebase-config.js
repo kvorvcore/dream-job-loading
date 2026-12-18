@@ -11,4 +11,4 @@ export const firebaseConfig = {
 };
 
 // ② 편집 권한을 가질 본인 Google 계정 이메일 (firestore.rules에도 같은 값을 넣어 주세요)
-export const OWNER_EMAIL = "your-email@gmail.com";
+export const OWNER_EMAIL = "bbusingqueen@naver.com";
