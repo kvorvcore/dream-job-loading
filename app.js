@@ -39,12 +39,12 @@ const PLATFORMS = [
 ];
 const TYPES = ["정규직", "계약직", "전환형 인턴", "체험형 인턴", "인턴", "아르바이트"];
 const TYPE_STYLE = {
-  "정규직": "background:#e6f0ff;color:#0058c7",
-  "계약직": "background:#f1ecff;color:#6b3fc4",
-  "전환형 인턴": "background:#e4f7ea;color:#16793a",
-  "체험형 인턴": "background:#fff1dc;color:#a85600",
-  "인턴": "background:#eef7e9;color:#3f7a1e",
-  "아르바이트": "background:#fde8ef;color:#b0245c",
+  "정규직": "background:#e8effc;color:#4a6aa8",
+  "계약직": "background:#f1ecfb;color:#7a62a8",
+  "전환형 인턴": "background:#e7f5ec;color:#4c8a62",
+  "체험형 인턴": "background:#fcf1e2;color:#a3784a",
+  "인턴": "background:#eef6ea;color:#6a8a56",
+  "아르바이트": "background:#fbecf1;color:#a8637c",
 };
 const PLATFORM_HOSTS = [
   ["saramin", "사람인"], ["jobkorea", "잡코리아"], ["jobplanet", "잡플래닛"], ["rememberapp", "리멤버"], ["remember", "리멤버"],
@@ -85,8 +85,8 @@ const icon = (name, extra = "") => `<svg viewBox="0 0 16 16" ${extra}>${ICONS[na
 function folderSVG(id = "f") {
   return `<svg viewBox="0 0 88 70" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb0f0"/><stop offset="1" stop-color="#2f93e0"/></linearGradient>
-      <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3fb"/><stop offset="1" stop-color="#5dbcf5"/></linearGradient>
+      <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9c6ef"/><stop offset="1" stop-color="#93b3e6"/></linearGradient>
+      <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0f7"/><stop offset="1" stop-color="#b4cdf2"/></linearGradient>
     </defs>
     <path d="M6 8a5 5 0 0 1 5-5h20.5a5 5 0 0 1 3.8 1.8L39 9h38a5 5 0 0 1 5 5v44a5 5 0 0 1-5 5H11a5 5 0 0 1-5-5Z" fill="url(#${id}b)"/>
     <rect x="6" y="16" width="76" height="49" rx="5" fill="url(#${id}f)"/>

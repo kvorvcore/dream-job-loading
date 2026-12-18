@@ -11,25 +11,27 @@
   :root{
     --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Pretendard", "Apple SD Gothic Neo", "Helvetica Neue", sans-serif;
     --win-bg:#ffffff;
-    --side-bg:rgba(232,232,236,.82);
-    --side-sel:rgba(0,0,0,.08);
+    --side-bg:rgba(240,239,246,.9);
+    --side-sel:rgba(143,160,220,.18);
     --line:#e3e3e6;
     --line-soft:#efeff1;
     --text:#1d1d1f;
     --text-2:#6e6e73;
     --text-3:#a1a1a6;
-    --accent:#0a7aff;
-    --accent-soft:rgba(10,122,255,.12);
+    --accent:#7f98dc;
+    --accent-soft:rgba(127,152,220,.18);
+    --accent-fill:#dfe6fb;
+    --accent-ink:#465f9e;
     --row-alt:#f6f6f8;
-    --red:#ff3b30; --orange:#ff9500; --yellow:#ffcc00; --green:#28c840; --blue:#0a7aff; --purple:#af52de; --gray:#8e8e93;
-    --folder-a:#6cc4f7; --folder-b:#3ea7ef;
+    --red:#ef9a9a; --orange:#f4bf8f; --yellow:#efd98a; --green:#9fd4ad; --blue:#a3bdf0; --purple:#c9b2e8; --gray:#bdbdc6;
+    --folder-a:#b9d3f5; --folder-b:#9dbdec;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%}
   body{
     font-family:var(--font); color:var(--text); font-size:13px; -webkit-font-smoothing:antialiased;
     background:
-      radial-gradient(1400px 900px at 50% 0%, #e9e9ec 0%, transparent 70%),
+      radial-gradient(1400px 900px at 50% 0%, #eeedf3 0%, transparent 70%),
       #d4d4d8;
     display:flex; align-items:center; justify-content:center; padding:clamp(12px, 2vw, 28px);
   }
@@ -50,7 +52,7 @@
   }
   .traffic{display:flex; gap:8px; padding:2px 8px 18px}
   .traffic span{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.15)}
-  .traffic span:nth-child(1){background:#ff5f57}.traffic span:nth-child(2){background:#febc2e}.traffic span:nth-child(3){background:#28c840}
+  .traffic span:nth-child(1){background:#f2a5a1}.traffic span:nth-child(2){background:#f3d79a}.traffic span:nth-child(3){background:#a9d9b0}
   .side-h{font-size:11px;font-weight:600;color:var(--text-3);padding:12px 10px 5px}
   .side-item{
     display:flex; align-items:center; gap:8px; padding:5px 10px; border-radius:6px; cursor:pointer;
@@ -114,7 +116,7 @@
   .list tbody tr:nth-child(even){background:var(--row-alt)}
   .list tbody tr:hover{background:#eaf2ff}
   .list tbody tr.sel{background:var(--accent);color:#fff}
-  .list tbody tr.sel .sub,.list tbody tr.sel .dday{color:rgba(255,255,255,.85)!important;background:transparent!important}
+  .list tbody tr.sel .sub{color:rgba(255,255,255,.85)!important}
   .list td{padding:7px 10px;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .name-cell{display:flex;align-items:center;gap:9px;min-width:0}
   .name-cell .mini-folder{width:22px;height:18px;flex-shrink:0}
@@ -139,16 +141,15 @@
   .lbtn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   .lbtn.primary:hover{background:#0068e0;color:#fff}
   .lbtn svg{width:11px;height:11px}
-  tr.sel .lbtn{border-color:rgba(255,255,255,.6);background:transparent;color:#fff}
+  
   tr.sel .lbtn.primary{background:#fff;color:var(--accent)}
   .status-pill{font-size:12px;color:var(--text-2)}
   .tpill{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:5px;margin-right:6px;vertical-align:1px;white-space:nowrap}
   .newb{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;font-size:10px;font-weight:800;border-radius:50%;background:var(--red);color:#fff;margin-right:6px;vertical-align:1px;line-height:1}
-  tr.sel .tpill{background:rgba(255,255,255,.22)!important;color:#fff!important}
   .gtype{min-height:18px;display:flex;justify-content:center;flex-wrap:wrap;gap:2px}
   .gtype .tpill,.gtype .newb,.gtype .cpill{margin:0}
   .cpill{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:5px;margin-right:6px;vertical-align:1px;background:#ececef;color:#6e6e73;border:1px dashed #b8b8be;white-space:nowrap}
-  tr.sel .cpill{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.6)}
+  
   .checkbox-note{background:#f4f4f6;border:1px dashed #c7c7cc;border-radius:6px;padding:7px 9px}
   .list thead th{position:sticky}
   .col-resizer{position:absolute;top:0;right:-4px;width:9px;height:100%;cursor:col-resize;z-index:3}
@@ -272,19 +273,33 @@
     .name-cell{align-items:flex-start}
     .name-cell .t{white-space:normal;line-height:1.35}
     .co-m{display:block;font-weight:400;color:var(--text-2);font-size:12px;margin-top:2px}
-    tr.sel .co-m{color:rgba(255,255,255,.85)}
+    tr.sel .co-m{color:var(--text-2)}
     .c-dday{grid-area:dday;text-align:right}
     .c-date{grid-area:date;padding-left:31px!important;align-self:center}
     .c-links{grid-area:links}
   }
 
-  /* 접이식 사이드바 섹션 */
+  /* ── 파스텔 톤 & 접이식 사이드바 ── */
   .side-h{display:flex;align-items:center;gap:4px;width:100%;border:0;background:none;cursor:pointer;text-align:left;font-family:inherit}
   .side-h:hover{color:var(--text-2)}
   .side-h .caret{display:inline-flex;transition:transform .15s}
   .side-h .caret svg{width:11px;height:11px}
   .side-h:not(.collapsed) .caret{transform:rotate(90deg)}
   .side-sec.hide{display:none}
+  .add-btn,.btn.primary,.lbtn.primary{background:var(--accent-fill)!important;border-color:#cdd7f6!important;color:var(--accent-ink)!important}
+  .add-btn:hover,.btn.primary:hover,.lbtn.primary:hover{background:#d2dcf8!important;color:var(--accent-ink)!important}
+  .list tbody tr.sel{background:#e7ecfb;color:var(--text)}
+  .list tbody tr.sel .sub{color:var(--text-2)!important}
+  tr.sel .lbtn.primary{background:#fff!important}
+  tr.sel .st-btn{background:#fff;border-color:#cdd7f6;color:var(--text)}
+  tr.sel .st-btn svg{color:var(--text-3)}
+  .st-menu button:hover{background:var(--accent-fill);color:var(--accent-ink)}
+  .gitem.sel .gname{background:var(--accent-fill);color:var(--accent-ink)}
+  .chip.on{color:var(--accent-ink)}
+  .newb{background:#f2a3a3}
+  .dday.urgent{background:#fbe6e6;color:#b4636a}
+  .dday.soon{background:#fbf0dc;color:#a7793f}
+  .dday.ok{background:#e6f4ea;color:#4f8a61}
 </style>
 </head>
 <body>
@@ -361,6 +376,6 @@
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="./app.js?v=20261218i"></script>
+<script type="module" src="./app.js?v=20261218l"></script>
 </body>
 </html>
