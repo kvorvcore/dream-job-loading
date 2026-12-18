@@ -12,6 +12,7 @@ const SMART = {
   interest: { label: "관심", icon: "star" },
   plan: { label: "지원 예정", icon: "pencil" },
   applied: { label: "지원 완료", icon: "check" },
+  check: { label: "확인 필요", icon: "question" },
   past: { label: "지난 공고", icon: "archive" },
 };
 const STATUS = [
@@ -26,6 +27,10 @@ const PLATFORMS = [
   { v: "잡코리아", color: "var(--blue)" },
   { v: "잡플래닛", color: "var(--green)" },
   { v: "리멤버", color: "var(--purple)" },
+  { v: "원티드", color: "#00b2a9" },
+  { v: "링커리어", color: "#5b5bd6" },
+  { v: "캐치", color: "#ff5c8a" },
+  { v: "슈퍼루키", color: "#e0a800" },
   { v: "기업 홈페이지", color: "var(--orange)" },
   { v: "기타", color: "var(--gray)" },
 ];
@@ -38,9 +43,11 @@ const TYPE_STYLE = {
   "인턴": "background:#eef7e9;color:#3f7a1e",
   "아르바이트": "background:#fde8ef;color:#b0245c",
 };
+const needsCheck = (j) => Array.isArray(j.verify) && j.verify.length > 0;
+const checkPill = (j) => needsCheck(j) ? `<span class="cpill" title="원문 확인 필요: ${esc(j.verify.join(", "))}">확인 필요</span>` : "";
 const typePill = (t) => t ? `<span class="tpill" style="${TYPE_STYLE[t] || "background:#eef0f4;color:#5b5b60"}">${esc(t)}</span>` : "";
 const periodText = (j) => [j.contract ? `계약 ${j.contract}` : "", j.start ? `근무 ${j.start}` : ""].filter(Boolean).join(" · ");
-const platformColor = (p) => (PLATFORMS.find((x) => x.v === p) || PLATFORMS[5]).color;
+const platformColor = (p) => (PLATFORMS.find((x) => x.v === p) || PLATFORMS[PLATFORMS.length - 1]).color;
 const statusOf = (v) => STATUS.find((s) => s.v === (v || "")) || STATUS[0];
 
 const ICONS = {
@@ -51,6 +58,7 @@ const ICONS = {
   pencil: '<path d="m10.8 2.6 2.6 2.6-7.6 7.6-3.2.6.6-3.2Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
   check: '<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m5.2 8.2 2 2 3.6-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
   archive: '<rect x="2" y="3" width="12" height="3" rx=".8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 6v6.4c0 .4.3.6.6.6h8.8c.3 0 .6-.2.6-.6V6M6.5 8.6h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
+  question: '<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.3 6.3a1.8 1.8 0 1 1 2.5 1.6c-.5.2-.8.6-.8 1.1v.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="8" cy="11.4" r=".8" fill="currentColor"/>',
   bell: '<path d="M4 11V7.5a4 4 0 0 1 8 0V11l1.2 1.5H2.8Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6.6 14h2.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
   home: '<path d="M2.5 7.5 8 3l5.5 4.5M4 6.5V13h8V6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
   ext: '<path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -97,6 +105,9 @@ function fmtDate(deadline) {
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} (${WEEK[d.getDay()]})`;
 }
 const isFresh = (j) => { if (!j.foundAt) return false; const n = Math.round((todayKST() - new Date(j.foundAt + "T00:00:00")) / 86400000); return n >= 0 && n <= 2; };
+const deadlineUnknown = (j) => !j.deadline && needsCheck(j) && j.verify.some((v) => v.includes("마감") || v.includes("모집 여부"));
+const ddayOf = (j) => deadlineUnknown(j) ? { text: "미확인", cls: "always" } : ddayInfo(j.deadline);
+const dateOf = (j) => deadlineUnknown(j) ? "마감일 미확인" : fmtDate(j.deadline);
 const isPast = (j) => { const n = daysLeft(j.deadline); return n !== null && n < 0; };
 
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -234,6 +245,7 @@ function inLocation(j, loc) {
     if (loc.key === "past") return isPast(j);
     if (isPast(j)) return false;
     if (loc.key === "fresh") return isFresh(j);
+    if (loc.key === "check") return needsCheck(j);
     if (loc.key === "soon") { const n = daysLeft(j.deadline); return n !== null && n <= 7; }
     return (j.status || "") === loc.key;
   }
@@ -255,7 +267,7 @@ function sortJobs(list) {
 function visibleJobs() {
   const q = state.q.trim().toLowerCase();
   let list = state.jobs.filter((j) => inLocation(j, state.loc));
-  if (q) list = list.filter((j) => [j.company, j.title, j.role, j.location, j.platform, j.type, j.memo, j.note].join(" ").toLowerCase().includes(q));
+  if (q) list = list.filter((j) => [j.company, j.title, j.role, j.location, j.platform, j.type, j.memo, j.note, ...(j.verify || [])].join(" ").toLowerCase().includes(q));
   return sortJobs(list);
 }
 const locLabel = (loc) =>
@@ -298,25 +310,33 @@ function linkButtons(j, big = false) {
   return primary + search;
 }
 
+const COLS = [
+  { key: "name", label: "이름", sort: "company", w: "34%" },
+  { key: "co", label: "회사", sort: "company", cls: "col-co", w: "12%" },
+  { key: "deadline", label: "서류 마감", sort: "deadline", w: "13%" },
+  { key: "dday", label: "남은 기간", w: "8%" },
+  { key: "period", label: "계약·근무 기간", cls: "col-period", w: "11%" },
+  { key: "src", label: "출처", cls: "col-src", w: "9%" },
+  { key: "status", label: "상태", cls: "col-status", w: "8%" },
+  { key: "links", label: "링크", w: "128px" },
+];
+const COLW_KEY = "jobdash.colwidths";
+function loadColWidths() { try { return JSON.parse(localStorage.getItem(COLW_KEY) || "null"); } catch { return null; } }
+function saveColWidths(w) { try { w ? localStorage.setItem(COLW_KEY, JSON.stringify(w)) : localStorage.removeItem(COLW_KEY); } catch {} }
+
 function renderList(list) {
-  const th = (key, label, cls = "", w = "") =>
-    `<th class="${cls} ${state.sort === key || (key === "deadline" && state.sort === "deadline-desc") ? "sorted" : ""}" data-sort="${key}" style="${w}">${label}${key === "deadline" ? (state.sort === "deadline-desc" ? " ▾" : state.sort === "deadline" ? " ▴" : "") : ""}</th>`;
-  let h = `<table class="list"><thead><tr>
-    ${th("company", "이름", "", "width:34%")}
-    ${th("company", "회사", "col-co", "width:12%")}
-    ${th("deadline", "서류 마감", "", "width:13%")}
-    <th style="width:8%">남은 기간</th>
-    <th class="col-period" style="width:11%">계약·근무 기간</th>
-    <th class="col-src" style="width:9%">출처</th>
-    <th class="col-status" style="width:8%">상태</th>
-    <th style="width:128px">링크</th>
-  </tr></thead><tbody>`;
+  const cw = loadColWidths(); // { key: px } — 사용자가 드래그로 정한 너비
+  const sortedMark = (c) => (c.sort && (state.sort === c.sort || (c.sort === "deadline" && state.sort === "deadline-desc"))) ? "sorted" : "";
+  const arrow = (c) => c.sort === "deadline" ? (state.sort === "deadline-desc" ? " ▾" : state.sort === "deadline" ? " ▴" : "") : "";
+  const ths = COLS.map((c, i) => `<th class="${c.cls || ""} ${sortedMark(c)}" data-col="${c.key}" ${c.sort ? `data-sort="${c.sort}"` : ""} style="width:${cw && cw[c.key] ? cw[c.key] + "px" : c.w}">${c.label}${arrow(c)}${i < COLS.length - 1 ? '<span class="col-resizer" title="드래그해서 너비 조절 · 더블클릭하면 원래대로"></span>' : ""}</th>`).join("");
+  const tableW = cw ? `style="width:${Object.values(cw).reduce((a, b) => a + b, 0)}px;min-width:100%"` : "";
+  let h = `<table class="list" ${tableW}><thead><tr>${ths}</tr></thead><tbody>`;
   list.forEach((j, i) => {
-    const d = ddayInfo(j.deadline); const st = statusOf(j.status);
+    const d = ddayOf(j); const st = statusOf(j.status);
     h += `<tr data-id="${esc(j.id)}" class="${state.sel === j.id ? "sel" : ""} ${isPast(j) ? "past" : ""}">
-      <td class="c-name"><div class="name-cell"><span class="mini-folder">${folderSVG("m" + i)}</span><span class="t">${typePill(j.type)}${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}${esc(j.title)}<span class="co-m">${periodText(j) ? esc(periodText(j)) + " · " : ""}${esc(j.company)}</span></span></div></td>
+      <td class="c-name"><div class="name-cell"><span class="mini-folder">${folderSVG("m" + i)}</span><span class="t">${typePill(j.type)}${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}${checkPill(j)}${esc(j.title)}<span class="co-m">${periodText(j) ? esc(periodText(j)) + " · " : ""}${esc(j.company)}</span></span></div></td>
       <td class="col-co sub">${esc(j.company)}</td>
-      <td class="c-date sub">${fmtDate(j.deadline)}</td>
+      <td class="c-date sub">${dateOf(j)}</td>
       <td class="c-dday"><span class="dday ${d.cls}">${d.text}</span></td>
       <td class="col-period sub">${esc(periodText(j) || "–")}</td>
       <td class="col-src"><span class="tagdot"><span class="dot" style="background:${platformColor(j.platform)}"></span>${esc(j.platform)}</span></td>
@@ -330,10 +350,10 @@ function renderList(list) {
 function renderGrid(list) {
   let h = `<div class="grid">`;
   list.forEach((j, i) => {
-    const d = ddayInfo(j.deadline); const st = statusOf(j.status);
+    const d = ddayOf(j); const st = statusOf(j.status);
     h += `<div class="gitem ${state.sel === j.id ? "sel" : ""}" data-id="${esc(j.id)}" title="${esc(j.company)} — ${esc(j.title)}">
       <div class="folder">${folderSVG("g" + i)}<span class="badge dday ${d.cls}">${d.text}</span></div>
-      <div class="gtype">${typePill(j.type)}${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}</div>
+      <div class="gtype">${typePill(j.type)}${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}${checkPill(j)}</div>
       <div class="gname">${esc(j.title)}</div>
       <div class="gco">${esc(j.company)}</div>
       <div class="gtags"><span class="dot" style="background:${platformColor(j.platform)}"></span>${j.status ? `<span class="dot" style="background:${st.color}"></span>` : ""}</div>
@@ -369,12 +389,12 @@ function renderInspector() {
   $("win").classList.toggle("insp-open", !!j);
   if (!j) { insp.classList.remove("open"); return; }
   insp.classList.add("open");
-  const d = ddayInfo(j.deadline);
+  const d = ddayOf(j);
   const ro = store.canEdit ? "" : "disabled";
   $("inspInner").innerHTML = `
     <div class="insp-head">
       <div class="folder">${folderSVG("i")}</div>
-      <div><div style="margin-bottom:5px">${typePill(j.type)}${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}</div><div class="insp-title">${esc(j.title)}</div><div class="insp-co">${esc(j.company)}</div></div>
+      <div><div style="margin-bottom:5px">${typePill(j.type)}${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}${checkPill(j)}</div><div class="insp-title">${esc(j.title)}</div><div class="insp-co">${esc(j.company)}</div></div>
       <button class="tb-btn insp-close" id="inspClose" title="닫기">${icon("close")}</button>
     </div>
     <div class="insp-sec">
@@ -383,7 +403,7 @@ function renderInspector() {
     <div class="insp-sec">
       <h4>일반 정보</h4>
       <dl class="kv">
-        <dt>서류 마감</dt><dd>${fmtDate(j.deadline)} <span class="dday ${d.cls}" style="margin-left:4px">${d.text}</span></dd>
+        <dt>서류 마감</dt><dd>${dateOf(j)} <span class="dday ${d.cls}" style="margin-left:4px">${d.text}</span></dd>
         <dt>고용형태</dt><dd>${esc(j.type || "확인 필요")}</dd>
         <dt>계약 기간</dt><dd>${esc(j.contract || "명시 없음")}</dd>
         <dt>출근·근무</dt><dd>${esc(j.start || "명시 없음")}</dd>
@@ -393,6 +413,7 @@ function renderInspector() {
         <dt>근무지</dt><dd>${esc(j.location || "-")}</dd>
         <dt>출처</dt><dd><span class="tagdot"><span class="dot" style="background:${platformColor(j.platform)}"></span>${esc(j.platform)}</span></dd>
       </dl>
+      ${needsCheck(j) ? `<p class="note checkbox-note" style="margin:10px 0 0"><b>원문에서 확인할 것</b> · ${esc(j.verify.join(", "))}</p>` : ""}
       ${j.note ? `<p class="note" style="margin:10px 0 0">${esc(j.note)}</p>` : ""}
     </div>
     <div class="insp-sec">
@@ -435,6 +456,7 @@ function bind() {
   $("searchIn").oninput = (e) => { state.q = e.target.value; renderContent(); };
 
   $("content").addEventListener("click", (e) => {
+    if (e.target.closest(".col-resizer") || colDrag.justEnded) { colDrag.justEnded = false; return; }
     const th = e.target.closest("th[data-sort]");
     if (th) {
       const k = th.dataset.sort;
@@ -492,6 +514,43 @@ function bind() {
   });
 }
 
+/* ───────────── 표 칸 너비 조절 (엑셀처럼) ───────────── */
+const colDrag = { active: false, justEnded: false };
+function bindColumnResize() {
+  const content = $("content");
+  content.addEventListener("mousedown", (e) => {
+    const handle = e.target.closest(".col-resizer"); if (!handle) return;
+    e.preventDefault(); e.stopPropagation();
+    const table = content.querySelector("table.list");
+    const ths = [...table.querySelectorAll("thead th")];
+    // 드래그 시작 시 모든 칸의 현재 너비를 px로 고정
+    const widths = {};
+    ths.forEach((t) => { widths[t.dataset.col] = Math.round(t.getBoundingClientRect().width); });
+    const th = handle.closest("th"); const key = th.dataset.col;
+    const startX = e.clientX, startW = widths[key];
+    Object.assign(colDrag, { active: true });
+    document.body.classList.add("col-resizing");
+    const apply = () => {
+      ths.forEach((t) => { if (widths[t.dataset.col] != null && t.offsetParent !== null) t.style.width = widths[t.dataset.col] + "px"; });
+      const total = ths.filter((t) => t.offsetParent !== null).reduce((a, t) => a + widths[t.dataset.col], 0);
+      table.style.width = total + "px"; table.style.minWidth = "100%";
+    };
+    apply();
+    const move = (ev) => { widths[key] = Math.max(48, startW + ev.clientX - startX); apply(); };
+    const up = () => {
+      document.removeEventListener("mousemove", move); document.removeEventListener("mouseup", up);
+      document.body.classList.remove("col-resizing");
+      colDrag.active = false; colDrag.justEnded = true; setTimeout(() => (colDrag.justEnded = false), 0);
+      saveColWidths(widths);
+    };
+    document.addEventListener("mousemove", move); document.addEventListener("mouseup", up);
+  });
+  content.addEventListener("dblclick", (e) => {
+    if (!e.target.closest(".col-resizer")) return;
+    e.stopPropagation(); saveColWidths(null); renderContent(); toast("칸 너비를 원래대로 되돌렸어요");
+  }, true);
+}
+
 /* ───────────── 추가/편집 시트 ───────────── */
 function openSheet(job) {
   state.editing = job ? job.id : null;
@@ -546,6 +605,7 @@ function toast(msg) {
     store = new LocalStore(); await store.init();
   }
   bind();
+  bindColumnResize();
   store.subscribe((jobs) => {
     // Firebase 보기 전용 + 아직 비어 있으면 기본 공고를 미리보기로 표시
     state.jobs = jobs.length || store.mode === "local" ? jobs

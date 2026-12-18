@@ -7,13 +7,15 @@
 //  contract  계약·인턴 기간 (예: "3개월"), 정규직 수습은 note에 기재. 없으면 null
 //  start     공고에 명시된 출근 시작일/근무 기간 (예: "2027.01.11 ~ 06.18"), 없으면 null
 //  deadline  "YYYY-MM-DD" 또는 null(채용 시 마감·미확인)
-//  foundAt   이 대시보드에 처음 추가된 날짜 (NEW 표시용)
+//  foundAt   이 대시보드에 처음 추가된 날짜 (N 표시용)
+//  verify    원문에서 확인하지 못한 항목 목록 (예: ["마감일", "신입 가능 여부"]). 있으면 '확인 필요' 배지가 붙음
 
 export const UPDATED_AT = "2026-12-18";
 
 const q = (s) => encodeURIComponent(s);
 const saramin = (name) => `https://www.saramin.co.kr/zf_user/search?searchword=${q(name)}`;
 const jobkorea = (name) => `https://www.jobkorea.co.kr/Search/?stext=${q(name)}`;
+const jk = (id) => `https://www.jobkorea.co.kr/Recruit/GI_Read/${id}`;
 
 export const SEED_JOBS = [
   // ───────── 뷰티 ─────────
@@ -50,7 +52,7 @@ export const SEED_JOBS = [
     role: "인플루언서 마케팅", career: "경력무관", type: "인턴", contract: null, start: null,
     location: "서울 강남구", deadline: "2026-12-27", platform: "사람인",
     url: "https://freehire.me/jobs/byuti-beuraendeu-inpeulrueonseo-maketeo-inteon-caeyong-ju-selrora-tlbtpnkp",
-    searchUrl: saramin("셀로라"), foundAt: "2026-12-18",
+    searchUrl: saramin("셀로라"), foundAt: "2026-12-18", verify: ["체험형/전환형", "인턴 기간"],
     note: "체험형/전환형·기간 미기재. 어학 요건 명시 없음",
   },
   {
@@ -68,7 +70,7 @@ export const SEED_JOBS = [
     role: "마케팅", career: "인턴", type: "전환형 인턴", contract: null, start: null,
     location: "서울 강남구 (대치동)", deadline: "2027-01-02", platform: "사람인",
     url: "https://freehire.me/jobs/keienbyuti-caeyongyeongyehyeong-maketing-inteon-mojib-ju-keienbyuti-dgzqgloe",
-    searchUrl: saramin("케이엔뷰티"), foundAt: "2026-12-18",
+    searchUrl: saramin("케이엔뷰티"), foundAt: "2026-12-18", verify: ["인턴 기간", "어학 요건"],
     note: "인턴 기간·업무·어학 요건은 원문에서 확인 필요",
   },
   {
@@ -104,9 +106,23 @@ export const SEED_JOBS = [
     role: "브랜드 마케팅", career: "인턴·신입", type: "인턴", contract: null, start: null,
     location: "서울 마포구", deadline: null, platform: "잡코리아",
     url: "https://m.jobkorea.co.kr/Company/42257252/Recruit",
-    searchUrl: jobkorea("달바글로벌 브랜드마케팅팀 인턴"), foundAt: "2026-12-18",
+    searchUrl: jobkorea("달바글로벌 브랜드마케팅팀 인턴"), foundAt: "2026-12-18", verify: ["마감일", "인턴 기간"],
     note: "마감일·기간·어학 요건 미확인 — 잡코리아 채용 목록에서 확인. 일본·글로벌 포지션은 어학 필요해 제외함",
   },
+
+  { id: "b-rael-bm", board: "beauty", company: "라엘코리아", title: "상품기획(BM) 인턴 (정규직 전환형)", role: "BM·신제품 기획·시장조사", career: "대학생·신입", type: "전환형 인턴", contract: "3개월 + 3개월", start: null, deadline: null, platform: "기업 홈페이지", url: "https://glc.yonsei.ac.kr/notice/?mod=document&uid=2265", searchUrl: saramin("라엘코리아"), verify: ["정확한 마감일"], note: "3개월 기간제 → 평가 → 3개월 연장 → 정규직 전환 결정. 2027년 1월까지 모집. 영어는 우대사항", foundAt: "2026-12-18" },
+  { id: "b-d1brands", board: "beauty", company: "주식회사디원브랜즈", title: "글로벌 뷰티 브랜드 마케터", role: "브랜드 마케팅·비주얼 콘텐츠", career: "신입·경력 (연수 무관)", type: "정규직", contract: null, start: null, deadline: "2027-01-11", platform: "사람인", url: "https://freehire.me/jobs/jusighoesadiweonbeuraenjeu-geulrobeol-byuti-beuraendeu-maketeo-caeyong-gonggo-jusighoesadiweonbeuraenjeu-2rj56prj", searchUrl: saramin("디원브랜즈"), verify: ["어학 요건", "고용형태"], note: "월 250만원. 포트폴리오 필수. 글로벌 업무라 어학 요건은 원문 확인", foundAt: "2026-12-18" },
+  { id: "b-mrp", board: "beauty", company: "MRP 코스메틱", title: "[MRP COSMETIC] 콘텐츠 마케터 모집", role: "콘텐츠 마케팅", career: "확인 필요", type: "정규직", contract: null, start: null, location: "서울 영등포구 (선유도역)", deadline: "2027-01-14", platform: "사람인", url: "https://freehire.me/jobs/mrp-cosmetic-kontenceu-maketeo-mojib-mrp-koseumetig-662b76el", searchUrl: saramin("MRP 코스메틱"), verify: ["신입 가능 여부"], note: "비건 스킨케어 브랜드, 연봉 4,000~4,500만원 표기", foundAt: "2026-12-18" },
+  { id: "b-olive-editor", board: "beauty", company: "㈜올리브인터내셔널", title: "[마케팅본부] 성분에디터 콘텐츠 마케팅 인턴 (채용연계형)", role: "콘텐츠 에디터", career: "경력무관", type: "전환형 인턴", contract: null, start: null, location: "서울 서초구", deadline: null, platform: "잡코리아", url: jobkorea("올리브인터내셔널 성분에디터"), searchUrl: jobkorea("올리브인터내셔널 인턴"), verify: ["마감일", "인턴 기간", "어학 요건"], note: "", foundAt: "2026-12-18" },
+  { id: "b-olive-mamicare", board: "beauty", company: "㈜올리브인터내셔널", title: "[마케팅본부] 마미케어 인플루언서 마케팅 인턴 (채용연계형)", role: "인플루언서 마케팅", career: "경력무관", type: "전환형 인턴", contract: null, start: null, location: "서울 서초구", deadline: null, platform: "잡코리아", url: jobkorea("마미케어 인플루언서 마케팅 인턴"), searchUrl: jobkorea("올리브인터내셔널 인턴"), verify: ["마감일", "인턴 기간", "어학 요건"], note: "", foundAt: "2026-12-18" },
+  { id: "b-breedb", board: "beauty", company: "브리드비인터내셔널", title: "[판교] 뷰티브랜드 퍼포먼스 마케팅 담당자 (신입)", role: "퍼포먼스 마케팅", career: "경력무관 (신입)", type: "정규직", contract: null, start: null, location: "경기 성남시 (판교)", deadline: null, platform: "잡코리아", url: jobkorea("브리드비인터내셔널 퍼포먼스"), searchUrl: jobkorea("브리드비인터내셔널"), verify: ["마감일", "고용형태"], note: "", foundAt: "2026-12-18" },
+  { id: "b-fineglobal", board: "beauty", company: "㈜화인글로벌랩", title: "제품전략기획팀 신입사원 (화장품 제조업)", role: "제품 전략·마케팅 기획", career: "경력무관 (신입 가능)", type: "정규직", contract: null, start: null, location: "서울 금천구", deadline: null, platform: "잡코리아", url: jobkorea("화인글로벌랩 제품전략기획팀"), searchUrl: jobkorea("화인글로벌랩"), verify: ["마감일", "고용형태"], note: "화장품 ODM·제조사의 기획 직무", foundAt: "2026-12-18" },
+  { id: "b-blancdoux", board: "beauty", company: "㈜에런케이 (더랩바이블랑두)", title: "화장품 브랜드팀 인턴 (국내)", role: "인플루언서 시딩·브랜드", career: "신입", type: "인턴", contract: null, start: null, location: "서울 강남구", deadline: null, platform: "잡코리아", url: jobkorea("더랩바이블랑두 브랜드팀 인턴 국내"), searchUrl: jobkorea("더랩바이블랑두"), verify: ["마감일", "인턴 기간"], note: "국내 부문은 어학 요건 없음(글로벌 부문만 어학 필요). 이전 공고 기준 인턴 6개월", foundAt: "2026-12-18" },
+  { id: "b-lucid", board: "beauty", company: "㈜루씨드 (잇퓨)", title: "[뷰티브랜드 잇퓨] MD/마케팅 인턴", role: "MD·온라인 마케팅", career: "경력무관", type: "전환형 인턴", contract: "3개월", start: null, location: "서울 성동구 (성수)", deadline: null, platform: "잡코리아", url: jk(49940749), searchUrl: jobkorea("잇퓨 인턴"), verify: ["현재 모집 여부"], note: "상시모집. 정규직 전환 가능", foundAt: "2026-12-18" },
+  { id: "b-verish", board: "beauty", company: "㈜딥다이브 (베리시)", title: "[베리시] 국내 인플루언서 마케터 인턴", role: "인플루언서 마케팅", career: "신입", type: "인턴", contract: "6개월", start: null, location: "서울 성동구 (무신사성수)", deadline: null, platform: "잡코리아", url: jk(50091141), searchUrl: jobkorea("베리시 인플루언서"), verify: ["현재 모집 여부", "체험형/전환형"], note: "상시모집, 정규직 전환 가능", foundAt: "2026-12-18" },
+  { id: "b-isntree", board: "beauty", company: "㈜이즈앤트리", title: "국내 마케터 (콘텐츠 / 퍼포먼스)", role: "콘텐츠·퍼포먼스 마케팅", career: "신입", type: "정규직", contract: null, start: null, deadline: null, platform: "사람인", url: saramin("이즈앤트리 국내 마케터"), searchUrl: saramin("이즈앤트리"), verify: ["마감일", "고용형태"], note: "일본팀 포지션은 어학 필요 가능성이 있어 제외", foundAt: "2026-12-18" },
+  { id: "b-dailyco", board: "beauty", company: "(주)데일리앤코 (핑거수트)", title: "[핑거수트] 콘텐츠 마케터 추가 채용 (신입/경력)", role: "콘텐츠 마케팅", career: "신입·경력", type: "정규직", contract: null, start: null, deadline: null, platform: "사람인", url: saramin("핑거수트 콘텐츠 마케터"), searchUrl: saramin("데일리앤코"), verify: ["마감일", "고용형태"], note: "", foundAt: "2026-12-18" },
+  { id: "b-hanskin-md", board: "beauty", company: "㈜셀트리온스킨큐어 (한스킨)", title: "[셀트리온그룹사] 뷰티브랜드(한스킨) 온라인 MD 전환형 인턴", role: "온라인 MD", career: "신입", type: "전환형 인턴", contract: null, start: null, location: "서울 서초구", deadline: null, platform: "잡코리아", url: jobkorea("한스킨 온라인 MD 전환형 인턴"), searchUrl: jobkorea("셀트리온스킨큐어"), verify: ["마감일", "인턴 기간"], note: "월 ~270만원 표기", foundAt: "2026-12-18" },
 
   // ───────── 마케팅 · 광고대행사 ─────────
   {
@@ -188,4 +204,25 @@ export const SEED_JOBS = [
     searchUrl: saramin("오오티비 ootb"), foundAt: "2026-12-18",
     note: "4년제 졸업(예정)자, 주 2회 재택",
   },
+  { id: "m-prsquare", board: "marketing", company: "㈜피알스퀘어", title: "홍보 AE 신입 및 경력 (정규직)", role: "PR·홍보 AE", career: "신입·경력", type: "정규직", contract: null, start: null, location: "서울 강남구 (삼성동)", deadline: "2027-01-15", platform: "잡코리아", url: jk(50560709), searchUrl: jobkorea("피알스퀘어"), note: "수습 3개월. 홍보대행사. 어학 요건 명시 없음", foundAt: "2026-12-18" },
+  { id: "m-univ", board: "marketing", company: "㈜유니브커뮤니케이션즈", title: "신입 광고 기획(AE)", role: "광고 기획 AE", career: "신입", type: "정규직", contract: null, start: null, location: "서울 강남구 (역삼동)", deadline: "2027-01-08", platform: "잡코리아", url: jk(50505613), searchUrl: saramin("유니브커뮤니케이션즈"), note: "수습 3개월, 대졸 이상", foundAt: "2026-12-18" },
+  { id: "m-triplehm", board: "marketing", company: "트리플하이엠", title: "[신입] 퍼포먼스 마케팅 AE", role: "퍼포먼스 AE (광고세일즈)", career: "신입", type: "계약직", contract: "3개월", start: null, location: "서울 금천구 (가산) — 제목엔 성수", deadline: "2027-01-09", platform: "잡코리아", url: jk(50509290), searchUrl: jobkorea("트리플하이엠"), note: "계약직 3개월 후 정규직 전환 가능. 근무지 표기가 제목(성수)과 본문(가산)이 달라 확인 필요", foundAt: "2026-12-18" },
+  { id: "m-addictive", board: "marketing", company: "㈜애딕티브", title: "디지털 마케팅 - 온라인 퍼포먼스 AE (인턴/신입)", role: "퍼포먼스 AE", career: "신입 (졸업예정자 가능)", type: "정규직", contract: null, start: null, location: "서울 서초구", deadline: "2026-12-23", platform: "잡코리아", url: jk(50419501), searchUrl: jobkorea("애딕티브"), note: "", foundAt: "2026-12-18" },
+  { id: "m-within", board: "marketing", company: "㈜위딘미디어그룹", title: "디지털마케팅 기획자(AE) - 신입", role: "디지털 마케팅 기획 AE", career: "신입", type: "정규직", contract: null, start: null, location: "서울 구로구", deadline: "2026-12-31", platform: "잡코리아", url: jk(50465216), searchUrl: jobkorea("위딘미디어그룹"), verify: ["고용형태"], note: "", foundAt: "2026-12-18" },
+  { id: "m-butter", board: "marketing", company: "주식회사버터", title: "[강소기업] AE마케터 신입사원", role: "AE 마케터", career: "신입", type: "정규직", contract: null, start: null, location: "서울 금천구 (가산)", deadline: null, platform: "잡코리아", url: jk(50500701), searchUrl: jobkorea("주식회사버터 AE"), note: "상시채용, 학력무관", foundAt: "2026-12-18" },
+  { id: "m-bigpicture", board: "marketing", company: "㈜빅픽처팀", title: "광고 기획팀 AE 신입/경력", role: "광고 기획 AE", career: "신입·경력", type: "정규직", contract: null, start: null, location: "서울 강남구 (역삼동)", deadline: "2027-01-14", platform: "잡코리아", url: jk(50532751), searchUrl: jobkorea("빅픽처팀"), note: "수습 3개월", foundAt: "2026-12-18" },
+  { id: "m-aym", board: "marketing", company: "㈜에이와이엠", title: "온라인광고 AE 영업 신입&경력 마케터", role: "온라인 광고 AE·영업", career: "신입·경력", type: "정규직", contract: null, start: null, location: "서울 구로구", deadline: "2027-01-14", platform: "잡코리아", url: jk(50535538), searchUrl: jobkorea("에이와이엠"), note: "수습 3개월", foundAt: "2026-12-18" },
+  { id: "m-emnet", board: "marketing", company: "㈜이엠넷", title: "퍼포먼스마케터AE 신입 (부산)", role: "퍼포먼스 AE", career: "신입", type: "정규직", contract: null, start: null, location: "부산 해운대구", deadline: null, platform: "잡코리아", url: jk(50521319), searchUrl: jobkorea("이엠넷"), verify: ["마감일", "고용형태"], note: "", foundAt: "2026-12-18" },
+  { id: "m-mirae", board: "marketing", company: "㈜미래아이엔씨", title: "네이버 공식 파트너사 정규직 AE 신입채용", role: "검색광고 AE·광고영업", career: "경력무관", type: "정규직", contract: null, start: null, location: "서울 금천구", deadline: null, platform: "잡코리아", url: jk(50343910), searchUrl: jobkorea("미래아이엔씨"), verify: ["마감일"], note: "기본 3,000만원 + 인센티브 표기. 광고영업 비중이 큼", foundAt: "2026-12-18" },
+  { id: "m-fertilane", board: "marketing", company: "퍼틸레인", title: "게임마케팅AE 신입", role: "게임 마케팅 AE", career: "신입", type: "정규직", contract: null, start: null, location: "서울 강남구", deadline: null, platform: "잡코리아", url: jk(50519630), searchUrl: jobkorea("퍼틸레인"), verify: ["마감일", "고용형태"], note: "", foundAt: "2026-12-18" },
+  { id: "m-inad", board: "marketing", company: "㈜인애드컴퍼니", title: "[2027 신규채용] 바이럴 마케터 AE", role: "바이럴 마케팅 AE", career: "신입·경력", type: "정규직", contract: null, start: null, location: "경기 안산시", deadline: null, platform: "잡코리아", url: jk(50539729), searchUrl: jobkorea("인애드컴퍼니"), verify: ["마감일", "고용형태"], note: "AI 활용 가능자 우대", foundAt: "2026-12-18" },
+  { id: "m-keystone", board: "marketing", company: "㈜키스톤마케팅컴퍼니", title: "광고대행사 콘텐츠 마케터 인턴 (정규직 전환 가능)", role: "콘텐츠 마케팅 AE", career: "신입", type: "전환형 인턴", contract: null, start: null, location: "서울 서초구", deadline: null, platform: "잡코리아", url: jk(50203086), searchUrl: jobkorea("키스톤마케팅컴퍼니"), verify: ["현재 모집 여부", "인턴 기간"], note: "", foundAt: "2026-12-18" },
+  { id: "m-growthb", board: "marketing", company: "㈜그로스비", title: "[종합광고대행사] 마케터 AE 부문 인턴 (채용형)", role: "광고 AE", career: "신입", type: "전환형 인턴", contract: null, start: null, location: "서울 강남구", deadline: null, platform: "잡코리아", url: jk(50205315), searchUrl: jobkorea("그로스비"), verify: ["현재 모집 여부", "인턴 기간"], note: "연봉 2,700만원~ 표기", foundAt: "2026-12-18" },
+  { id: "m-shortcut", board: "marketing", company: "㈜숏컷크리에이티브", title: "종합광고대행사 AE(기획) 인턴", role: "광고 기획 AE", career: "신입", type: "인턴", contract: null, start: null, location: "서울 강남구", deadline: null, platform: "잡코리아", url: jk(50179475), searchUrl: jobkorea("숏컷크리에이티브"), verify: ["현재 모집 여부", "인턴 기간", "체험형/전환형"], note: "", foundAt: "2026-12-18" },
+  { id: "m-cashwalk", board: "marketing", company: "넛지헬스케어㈜ (캐시워크)", title: "[캐시워크] 퍼포먼스마케팅 채용전환형 인턴", role: "퍼포먼스 마케팅", career: "경력무관", type: "전환형 인턴", contract: null, start: null, location: "서울", deadline: null, platform: "잡코리아", url: jobkorea("캐시워크 퍼포먼스마케팅 인턴"), searchUrl: jobkorea("넛지헬스케어"), verify: ["마감일", "인턴 기간"], note: "", foundAt: "2026-12-18" },
+  { id: "m-crazytive", board: "marketing", company: "㈜크레이지티브", title: "[주4일제] 온라인마케팅 광고대행사 마케터 AE 신입/경력", role: "온라인 마케팅 AE", career: "신입·경력", type: "정규직", contract: null, start: null, location: "서울 구로구", deadline: null, platform: "잡코리아", url: jobkorea("크레이지티브 AE"), searchUrl: jobkorea("크레이지티브"), verify: ["마감일"], note: "주4일제, 연봉 2,760만원~ 표기", foundAt: "2026-12-18" },
+  { id: "m-komarketing", board: "marketing", company: "㈜케이오마케팅", title: "[주 34시간] 온라인 광고대행사(AE) 신입사원", role: "온라인 광고 AE", career: "신입", type: "정규직", contract: null, start: null, location: "서울 금천구", deadline: null, platform: "잡코리아", url: jobkorea("케이오마케팅 AE 신입"), searchUrl: jobkorea("케이오마케팅"), verify: ["마감일", "고용형태"], note: "", foundAt: "2026-12-18" },
+  { id: "m-crane", board: "marketing", company: "㈜크레인커뮤니케이션즈", title: "마케팅 AE 신입 및 인턴", role: "퍼포먼스·온라인 마케팅 AE", career: "신입·인턴", type: "인턴", contract: null, start: null, location: "서울 서초구", deadline: null, platform: "잡코리아", url: jobkorea("크레인커뮤니케이션즈"), searchUrl: jobkorea("크레인커뮤니케이션즈"), verify: ["마감일", "고용형태", "인턴 기간"], note: "신입(정규직)과 인턴을 함께 모집", foundAt: "2026-12-18" },
+  { id: "m-sjad", board: "marketing", company: "에스제이애드", title: "광고대행사 온라인마케팅 인턴사원", role: "온라인 마케팅", career: "신입", type: "인턴", contract: null, start: null, deadline: null, platform: "잡코리아", url: jobkorea("에스제이애드 인턴"), searchUrl: jobkorea("에스제이애드"), verify: ["마감일", "인턴 기간", "근무지"], note: "월 230만원 표기", foundAt: "2026-12-18" },
+  { id: "m-wrtn", board: "marketing", company: "뤼튼테크놀로지스", title: "광고 사업 운영 인턴", role: "광고 사업 운영", career: "인턴", type: "인턴", contract: null, start: null, location: "서울", deadline: null, platform: "슈퍼루키", url: "https://www.superookie.com/jobs", searchUrl: saramin("뤼튼테크놀로지스"), verify: ["마감일", "인턴 기간", "어학 요건"], note: "슈퍼루키 목록에서 확인. 원문에서 세부 조건 확인 필요", foundAt: "2026-12-18" },
 ];

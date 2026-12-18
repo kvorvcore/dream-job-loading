@@ -29,10 +29,8 @@
   body{
     font-family:var(--font); color:var(--text); font-size:13px; -webkit-font-smoothing:antialiased;
     background:
-      radial-gradient(1200px 700px at 15% 10%, #ffd6e7 0%, transparent 60%),
-      radial-gradient(1000px 700px at 90% 20%, #c9e4ff 0%, transparent 55%),
-      radial-gradient(900px 600px at 50% 100%, #e5dbff 0%, transparent 60%),
-      #f3eef6;
+      radial-gradient(1400px 900px at 50% 0%, #e9e9ec 0%, transparent 70%),
+      #d4d4d8;
     display:flex; align-items:center; justify-content:center; padding:clamp(12px, 2vw, 28px);
   }
   button,input,select,textarea{font-family:inherit;font-size:13px;color:inherit}
@@ -148,7 +146,15 @@
   .newb{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;font-size:10px;font-weight:800;border-radius:50%;background:var(--red);color:#fff;margin-right:6px;vertical-align:1px;line-height:1}
   tr.sel .tpill{background:rgba(255,255,255,.22)!important;color:#fff!important}
   .gtype{min-height:18px;display:flex;justify-content:center;flex-wrap:wrap;gap:2px}
-  .gtype .tpill,.gtype .newb{margin:0}
+  .gtype .tpill,.gtype .newb,.gtype .cpill{margin:0}
+  .cpill{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:5px;margin-right:6px;vertical-align:1px;background:#ececef;color:#6e6e73;border:1px dashed #b8b8be;white-space:nowrap}
+  tr.sel .cpill{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.6)}
+  .checkbox-note{background:#f4f4f6;border:1px dashed #c7c7cc;border-radius:6px;padding:7px 9px}
+  .list thead th{position:sticky}
+  .col-resizer{position:absolute;top:0;right:-4px;width:9px;height:100%;cursor:col-resize;z-index:3}
+  .col-resizer::after{content:"";position:absolute;left:4px;top:25%;height:50%;width:1px;background:transparent}
+  .col-resizer:hover::after,body.col-resizing .col-resizer::after{background:var(--accent);width:2px;left:3px}
+  body.col-resizing{cursor:col-resize;user-select:none}
   tr.past td{opacity:.55}
 
   /* grid (icon) view */
@@ -320,7 +326,7 @@
       <div class="row"><input type="date" name="deadline" /><label style="text-align:left;white-space:nowrap"><input type="checkbox" name="always" style="width:auto;height:auto"> 상시</label></div>
       <label>출처</label>
       <select name="platform">
-        <option>사람인</option><option>잡코리아</option><option>잡플래닛</option><option>리멤버</option><option>기업 홈페이지</option><option>링커리어</option><option>기타</option>
+        <option>사람인</option><option>잡코리아</option><option>잡플래닛</option><option>리멤버</option><option>원티드</option><option>링커리어</option><option>캐치</option><option>슈퍼루키</option><option>기업 홈페이지</option><option>기타</option>
       </select>
       <label>공고 링크</label><input name="url" type="url" placeholder="https://" />
       <label>메모</label><input name="note" />
@@ -334,6 +340,6 @@
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=20261218a"></script>
 </body>
 </html>
