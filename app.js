@@ -44,7 +44,7 @@ const TYPE_STYLE = {
   "전환형 인턴": "background:#e7f5ec;color:#4c8a62",
   "체험형 인턴": "background:#fcf1e2;color:#a3784a",
   "인턴": "background:#e7f5ec;color:#4c8a62",
-  "아르바이트": "background:#fbecf1;color:#a8637c",
+  "아르바이트": "background:#efedf3;color:#77718a",
 };
 const PLATFORM_HOSTS = [
   ["saramin", "사람인"], ["jobkorea", "잡코리아"], ["jobplanet", "잡플래닛"], ["rememberapp", "리멤버"], ["remember", "리멤버"],
