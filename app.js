@@ -1,4 +1,5 @@
-import { SEED_JOBS, UPDATED_AT } from "./data.js";
+// 공고 목록은 매일 바뀌므로 브라우저에 저장된 옛 파일을 쓰지 않도록 항상 새로 받아옴
+const { SEED_JOBS, UPDATED_AT } = await import(`./data.js?t=${Date.now()}`);
 import { firebaseConfig, OWNER_EMAIL } from "./firebase-config.js";
 
 /* ───────────── 상수 ───────────── */
@@ -43,8 +44,18 @@ const TYPE_STYLE = {
   "인턴": "background:#eef7e9;color:#3f7a1e",
   "아르바이트": "background:#fde8ef;color:#b0245c",
 };
+const PLATFORM_HOSTS = [
+  ["saramin", "사람인"], ["jobkorea", "잡코리아"], ["jobplanet", "잡플래닛"], ["rememberapp", "리멤버"], ["remember", "리멤버"],
+  ["wanted", "원티드"], ["linkareer", "링커리어"], ["catch.co.kr", "캐치"], ["superookie", "슈퍼루키"],
+];
+function detectPlatform(url) {
+  let host = ""; try { host = new URL(url).hostname; } catch { return "기타"; }
+  const hit = PLATFORM_HOSTS.find(([k]) => host.includes(k));
+  return hit ? hit[1] : "기업 홈페이지";
+}
+const pendingPill = (j) => j.pending ? `<span class="ppill" title="다음 날 아침 자동 업데이트 때 공고 내용이 채워져요">분석 대기</span>` : "";
 const needsCheck = (j) => Array.isArray(j.verify) && j.verify.length > 0;
-const checkPill = (j) => needsCheck(j) ? `<span class="cpill" title="원문 확인 필요: ${esc(j.verify.join(", "))}">확인 필요</span>` : "";
+const checkPill = (j) => needsCheck(j) && !j.pending ? `<span class="cpill" title="원문 확인 필요: ${esc(j.verify.join(", "))}">확인 필요</span>` : "";
 const typePill = (t) => t ? `<span class="tpill" style="${TYPE_STYLE[t] || "background:#eef0f4;color:#5b5b60"}">${esc(t)}</span>` : "";
 const periodText = (j) => [j.contract ? `계약 ${j.contract}` : "", j.start ? `근무 ${j.start}` : ""].filter(Boolean).join(" · ");
 const platformColor = (p) => (PLATFORMS.find((x) => x.v === p) || PLATFORMS[PLATFORMS.length - 1]).color;
@@ -105,7 +116,7 @@ function fmtDate(deadline) {
   return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} (${WEEK[d.getDay()]})`;
 }
 const isFresh = (j) => { if (!j.foundAt) return false; const n = Math.round((todayKST() - new Date(j.foundAt + "T00:00:00")) / 86400000); return n >= 0 && n <= 2; };
-const deadlineUnknown = (j) => !j.deadline && needsCheck(j) && j.verify.some((v) => v.includes("마감") || v.includes("모집 여부"));
+const deadlineUnknown = (j) => !j.deadline && (j.pending || (needsCheck(j) && j.verify.some((v) => v.includes("마감") || v.includes("모집 여부"))));
 const ddayOf = (j) => deadlineUnknown(j) ? { text: "미확인", cls: "always" } : ddayInfo(j.deadline);
 const dateOf = (j) => deadlineUnknown(j) ? "마감일 미확인" : fmtDate(j.deadline);
 const isPast = (j) => { const n = daysLeft(j.deadline); return n !== null && n < 0; };
@@ -124,7 +135,12 @@ function diffWithSeed(existing, hiddenIds = new Set()) {
   const byId = new Map(existing.map((j) => [j.id, j]));
   const upserts = [], removes = [];
   for (const s of SEED_JOBS) {
-    if (hiddenIds.has(s.id)) continue;
+    if (hiddenIds.has(s.id) || (s.replaces && hiddenIds.has(s.replaces))) continue;
+    if (s.replaces && byId.has(s.replaces) && !byId.has(s.id)) {
+      const old = byId.get(s.replaces);
+      upserts.push({ ...s, seeded: true, pending: false, status: old.status || "", memo: old.memo || "", addedAt: old.addedAt || Date.now() });
+      removes.push(s.replaces); continue;
+    }
     const cur = byId.get(s.id);
     if (!cur) { upserts.push({ ...s, seeded: true, status: "", memo: "", addedAt: Date.now() }); continue; }
     const changed = Object.keys(s).some((k) => JSON.stringify(s[k]) !== JSON.stringify(cur[k]));
@@ -141,17 +157,18 @@ function mergeView(all) {
   const hidden = new Set(all.filter((j) => j.hidden).map((j) => j.id));
   const byId = new Map(all.map((j) => [j.id, j]));
   const seedIds = new Set(SEED_JOBS.map((s) => s.id));
+  const replaced = new Set(SEED_JOBS.map((s) => s.replaces).filter(Boolean)); // 링크로 추가 → 분석 완료된 공고
   const out = [];
   for (const s of SEED_JOBS) {
-    if (hidden.has(s.id)) continue;
-    const cur = byId.get(s.id);
-    out.push({ ...(cur || {}), ...s, seeded: true, status: cur?.status || "", memo: cur?.memo || "", addedAt: cur?.addedAt || 0 });
+    if (hidden.has(s.id) || (s.replaces && hidden.has(s.replaces))) continue;
+    const cur = byId.get(s.id) || (s.replaces ? byId.get(s.replaces) : undefined);
+    out.push({ ...(cur || {}), ...s, pending: false, seeded: true, status: cur?.status || "", memo: cur?.memo || "", addedAt: cur?.addedAt || 0 });
   }
   for (const j of all) {
-    if (j.hidden || seedIds.has(j.id)) continue;
+    if (j.hidden || seedIds.has(j.id) || replaced.has(j.id)) continue;
     const wasSeed = j.seeded || /^[bm]-/.test(j.id);
     if (wasSeed && !KEEP_STATUSES.includes(j.status)) continue; // 기준에서 빠진 공고
-    if (!j.title) continue;
+    if (!j.title && !j.pending) continue;
     out.push(j);
   }
   return out;
@@ -261,7 +278,7 @@ let store;
 
 /* ───────────── 필터 & 정렬 ───────────── */
 function inLocation(j, loc) {
-  if (loc.type === "board") return j.board === loc.key && !isPast(j);
+  if (loc.type === "board") return (j.board === loc.key || (j.pending && (!j.board || j.board === "auto"))) && !isPast(j);
   if (loc.type === "platform") {
     const p = PLATFORMS.some((x) => x.v === j.platform) ? j.platform : "기타";
     return p === loc.key && !isPast(j);
@@ -270,7 +287,7 @@ function inLocation(j, loc) {
     if (loc.key === "past") return isPast(j);
     if (isPast(j)) return false;
     if (loc.key === "fresh") return isFresh(j);
-    if (loc.key === "check") return needsCheck(j);
+    if (loc.key === "check") return needsCheck(j) || !!j.pending;
     if (loc.key === "soon") { const n = daysLeft(j.deadline); return n !== null && n <= 7; }
     return (j.status || "") === loc.key;
   }
@@ -359,7 +376,7 @@ function renderList(list) {
   list.forEach((j, i) => {
     const d = ddayOf(j); const st = statusOf(j.status);
     h += `<tr data-id="${esc(j.id)}" class="${state.sel === j.id ? "sel" : ""} ${isPast(j) ? "past" : ""}">
-      <td class="c-name"><div class="name-cell"><span class="mini-folder">${folderSVG("m" + i)}</span><span class="t">${typePill(j.type)}${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}${checkPill(j)}${esc(j.title)}<span class="co-m">${periodText(j) ? esc(periodText(j)) + " · " : ""}${esc(j.company)}</span></span></div></td>
+      <td class="c-name"><div class="name-cell"><span class="mini-folder">${folderSVG("m" + i)}</span><span class="t">${pendingPill(j)}${typePill(j.type)}${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}${checkPill(j)}${esc(j.title)}<span class="co-m">${periodText(j) ? esc(periodText(j)) + " · " : ""}${esc(j.company)}</span></span></div></td>
       <td class="col-co sub">${esc(j.company)}</td>
       <td class="c-date sub">${dateOf(j)}</td>
       <td class="c-dday"><span class="dday ${d.cls}">${d.text}</span></td>
@@ -378,7 +395,7 @@ function renderGrid(list) {
     const d = ddayOf(j); const st = statusOf(j.status);
     h += `<div class="gitem ${state.sel === j.id ? "sel" : ""}" data-id="${esc(j.id)}" title="${esc(j.company)} — ${esc(j.title)}">
       <div class="folder">${folderSVG("g" + i)}<span class="badge dday ${d.cls}">${d.text}</span></div>
-      <div class="gtype">${typePill(j.type)}${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}${checkPill(j)}</div>
+      <div class="gtype">${pendingPill(j)}${typePill(j.type)}${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}${checkPill(j)}</div>
       <div class="gname">${esc(j.title)}</div>
       <div class="gco">${esc(j.company)}</div>
       <div class="gtags"><span class="dot" style="background:${platformColor(j.platform)}"></span>${j.status ? `<span class="dot" style="background:${st.color}"></span>` : ""}</div>
@@ -419,7 +436,7 @@ function renderInspector() {
   $("inspInner").innerHTML = `
     <div class="insp-head">
       <div class="folder">${folderSVG("i")}</div>
-      <div><div style="margin-bottom:5px">${typePill(j.type)}${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}${checkPill(j)}</div><div class="insp-title">${esc(j.title)}</div><div class="insp-co">${esc(j.company)}</div></div>
+      <div><div style="margin-bottom:5px">${pendingPill(j)}${typePill(j.type)}${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}${checkPill(j)}</div><div class="insp-title">${esc(j.title)}</div><div class="insp-co">${esc(j.company)}</div></div>
       <button class="tb-btn insp-close" id="inspClose" title="닫기">${icon("close")}</button>
     </div>
     <div class="insp-sec">
@@ -568,7 +585,7 @@ function openStatusMenu(btn) {
 }
 document.addEventListener("click", (e) => { if (!e.target.closest("#stMenu") && !e.target.closest(".st-btn")) closeStatusMenu(); });
 window.addEventListener("resize", closeStatusMenu);
-document.addEventListener("scroll", closeStatusMenu, true);
+document.addEventListener("scroll", (e) => { if (e.target === $("content")) closeStatusMenu(); }, true);
 
 /* ───────────── 표 칸 너비 조절 (엑셀처럼) ───────────── */
 const colDrag = { active: false, justEnded: false };
@@ -612,7 +629,7 @@ function openSheet(job) {
   state.editing = job ? job.id : null;
   const f = $("jobForm"); f.reset();
   $("sheetTitle").textContent = job ? "공고 편집" : "새 공고 추가";
-  const base = job || { board: state.loc.type === "board" ? state.loc.key : "beauty", platform: "사람인" };
+  const base = job || { board: "auto", platform: "auto", type: "" };
   ["board", "company", "title", "type", "contract", "start", "role", "career", "location", "platform", "url", "note"].forEach((k) => { if (base[k] != null) f.elements[k].value = base[k]; });
   f.elements.deadline.value = base.deadline || "";
   f.elements.always.checked = !!job && !job.deadline;
@@ -624,10 +641,30 @@ async function saveSheet() {
   const f = $("jobForm");
   if (!f.reportValidity()) return;
   const v = Object.fromEntries(new FormData(f).entries());
+  const url = v.url.trim();
+  const platform = v.platform === "auto" ? detectPlatform(url) : v.platform;
+  const linkOnly = !state.editing && !v.title.trim();
+  if (linkOnly) {
+    const t = todayKST();
+    const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+    const job = {
+      id: "u-" + Date.now().toString(36), pending: true, board: v.board, url, platform,
+      company: v.company.trim() || platform, title: `${platform} 공고 (분석 대기)`,
+      role: v.role.trim(), career: v.career.trim(), location: v.location.trim(), note: v.note.trim(),
+      type: v.type || "", contract: v.contract.trim() || null, start: v.start.trim() || null,
+      deadline: f.elements.always.checked ? null : v.deadline || null,
+      verify: ["공고 정보 — 다음 날 아침 자동 분석"], status: "", memo: "", addedAt: Date.now(), foundAt: today,
+    };
+    await store.upsert(job);
+    closeSheet(); state.sel = job.id; render();
+    toast("분석 대기로 추가했어요. 내일 아침 업데이트 때 자동으로 채워져요");
+    return;
+  }
+  if (!v.company.trim() || !v.title.trim()) { toast("직접 입력할 땐 회사와 공고명을 적어 주세요"); return; }
   const job = {
     id: state.editing || "u-" + Date.now().toString(36),
-    board: v.board, company: v.company.trim(), title: v.title.trim(), role: v.role.trim(), career: v.career.trim(),
-    location: v.location.trim(), platform: v.platform, url: v.url.trim(), note: v.note.trim(),
+    board: v.board === "auto" ? (state.loc.type === "board" ? state.loc.key : "beauty") : v.board, company: v.company.trim(), title: v.title.trim(), role: v.role.trim(), career: v.career.trim(),
+    location: v.location.trim(), platform, url, note: v.note.trim(),
     type: v.type, contract: v.contract.trim() || null, start: v.start.trim() || null,
     deadline: f.elements.always.checked ? null : v.deadline || null,
     searchUrl: `https://www.saramin.co.kr/zf_user/search?searchword=${encodeURIComponent(v.company.trim())}`,
