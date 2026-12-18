@@ -1,0 +1,555 @@
+import { SEED_JOBS, UPDATED_AT } from "./data.js";
+import { firebaseConfig, OWNER_EMAIL } from "./firebase-config.js";
+
+/* ───────────── 상수 ───────────── */
+const BOARDS = {
+  beauty: { label: "뷰티", icon: "sparkle" },
+  marketing: { label: "마케팅 · 광고", icon: "megaphone" },
+};
+const SMART = {
+  fresh: { label: "새로 뜬 공고", icon: "bell" },
+  soon: { label: "7일 이내 마감", icon: "clock" },
+  interest: { label: "관심", icon: "star" },
+  plan: { label: "지원 예정", icon: "pencil" },
+  applied: { label: "지원 완료", icon: "check" },
+  past: { label: "지난 공고", icon: "archive" },
+};
+const STATUS = [
+  { v: "", label: "검토 전", color: "var(--gray)" },
+  { v: "interest", label: "관심", color: "var(--yellow)" },
+  { v: "plan", label: "지원 예정", color: "var(--blue)" },
+  { v: "applied", label: "지원 완료", color: "var(--green)" },
+  { v: "pass", label: "패스", color: "#c7c7cc" },
+];
+const PLATFORMS = [
+  { v: "사람인", color: "var(--red)" },
+  { v: "잡코리아", color: "var(--blue)" },
+  { v: "잡플래닛", color: "var(--green)" },
+  { v: "리멤버", color: "var(--purple)" },
+  { v: "기업 홈페이지", color: "var(--orange)" },
+  { v: "기타", color: "var(--gray)" },
+];
+const TYPES = ["정규직", "계약직", "전환형 인턴", "체험형 인턴", "인턴", "아르바이트"];
+const TYPE_STYLE = {
+  "정규직": "background:#e6f0ff;color:#0058c7",
+  "계약직": "background:#f1ecff;color:#6b3fc4",
+  "전환형 인턴": "background:#e4f7ea;color:#16793a",
+  "체험형 인턴": "background:#fff1dc;color:#a85600",
+  "인턴": "background:#eef7e9;color:#3f7a1e",
+  "아르바이트": "background:#fde8ef;color:#b0245c",
+};
+const typePill = (t) => t ? `<span class="tpill" style="${TYPE_STYLE[t] || "background:#eef0f4;color:#5b5b60"}">${esc(t)}</span>` : "";
+const periodText = (j) => [j.contract ? `계약 ${j.contract}` : "", j.start ? `근무 ${j.start}` : ""].filter(Boolean).join(" · ");
+const platformColor = (p) => (PLATFORMS.find((x) => x.v === p) || PLATFORMS[5]).color;
+const statusOf = (v) => STATUS.find((s) => s.v === (v || "")) || STATUS[0];
+
+const ICONS = {
+  sparkle: '<path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6Z" fill="currentColor"/>',
+  megaphone: '<path d="M2 6.2v3.6h2.2L10.5 13V3L4.2 6.2Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M12.4 5.6a3.4 3.4 0 0 1 0 4.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="m4.6 10 1 3.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
+  clock: '<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.6V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
+  star: '<path d="m8 2 1.8 3.8 4.1.5-3 2.9.8 4.1L8 11.3 4.3 13.3l.8-4.1-3-2.9 4.1-.5Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>',
+  pencil: '<path d="m10.8 2.6 2.6 2.6-7.6 7.6-3.2.6.6-3.2Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
+  check: '<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="m5.2 8.2 2 2 3.6-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+  archive: '<rect x="2" y="3" width="12" height="3" rx=".8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M3 6v6.4c0 .4.3.6.6.6h8.8c.3 0 .6-.2.6-.6V6M6.5 8.6h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>',
+  bell: '<path d="M4 11V7.5a4 4 0 0 1 8 0V11l1.2 1.5H2.8Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6.6 14h2.8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',
+  home: '<path d="M2.5 7.5 8 3l5.5 4.5M4 6.5V13h8V6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>',
+  ext: '<path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  search: '<circle cx="7" cy="7" r="4.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10.4 10.4 3.2 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  close: '<path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+};
+const icon = (name, extra = "") => `<svg viewBox="0 0 16 16" ${extra}>${ICONS[name]}</svg>`;
+
+function folderSVG(id = "f") {
+  return `<svg viewBox="0 0 88 70" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb0f0"/><stop offset="1" stop-color="#2f93e0"/></linearGradient>
+      <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3fb"/><stop offset="1" stop-color="#5dbcf5"/></linearGradient>
+    </defs>
+    <path d="M6 8a5 5 0 0 1 5-5h20.5a5 5 0 0 1 3.8 1.8L39 9h38a5 5 0 0 1 5 5v44a5 5 0 0 1-5 5H11a5 5 0 0 1-5-5Z" fill="url(#${id}b)"/>
+    <rect x="6" y="16" width="76" height="49" rx="5" fill="url(#${id}f)"/>
+    <rect x="6" y="16" width="76" height="1.6" rx=".8" fill="#ffffff" opacity=".55"/>
+  </svg>`;
+}
+
+/* ───────────── 날짜 (한국 시간 기준) ───────────── */
+function todayKST() {
+  const s = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  return new Date(s + "T00:00:00");
+}
+function daysLeft(deadline) {
+  if (!deadline) return null;
+  const d = new Date(deadline + "T00:00:00");
+  return Math.round((d - todayKST()) / 86400000);
+}
+function ddayInfo(deadline) {
+  const n = daysLeft(deadline);
+  if (n === null) return { text: "상시", cls: "always" };
+  if (n < 0) return { text: "마감", cls: "over" };
+  if (n === 0) return { text: "D-DAY", cls: "urgent" };
+  if (n <= 3) return { text: `D-${n}`, cls: "urgent" };
+  if (n <= 7) return { text: `D-${n}`, cls: "soon" };
+  return { text: `D-${n}`, cls: "ok" };
+}
+const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+function fmtDate(deadline) {
+  if (!deadline) return "채용 시 마감";
+  const d = new Date(deadline + "T00:00:00");
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")} (${WEEK[d.getDay()]})`;
+}
+const isFresh = (j) => { if (!j.foundAt) return false; const n = Math.round((todayKST() - new Date(j.foundAt + "T00:00:00")) / 86400000); return n >= 0 && n <= 2; };
+const isPast = (j) => { const n = daysLeft(j.deadline); return n !== null && n < 0; };
+
+const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
+
+/* ───────────── 저장소 ───────────── */
+const LS_KEY = "jobdash.v1";
+const USER_FIELDS = ["status", "memo"];
+const KEEP_STATUSES = ["plan", "applied"]; // 기준에서 빠져도 지원 예정·완료 공고는 남겨 둠
+
+/** 기존 목록과 최신 공고 데이터를 합쳐서 변경 사항을 돌려줌 */
+function diffWithSeed(existing, hiddenIds = new Set()) {
+  const seedIds = new Set(SEED_JOBS.map((s) => s.id));
+  const byId = new Map(existing.map((j) => [j.id, j]));
+  const upserts = [], removes = [];
+  for (const s of SEED_JOBS) {
+    if (hiddenIds.has(s.id)) continue;
+    const cur = byId.get(s.id);
+    if (!cur) { upserts.push({ ...s, seeded: true, status: "", memo: "", addedAt: Date.now() }); continue; }
+    const changed = Object.keys(s).some((k) => JSON.stringify(s[k]) !== JSON.stringify(cur[k]));
+    if (changed || !cur.seeded) upserts.push({ ...cur, ...s, seeded: true, ...Object.fromEntries(USER_FIELDS.map((k) => [k, cur[k] ?? ""])) });
+  }
+  for (const j of existing) {
+    if ((j.seeded || /^[bm]-/.test(j.id)) && !seedIds.has(j.id) && !KEEP_STATUSES.includes(j.status)) removes.push(j.id);
+  }
+  return { upserts, removes };
+}
+
+class LocalStore {
+  constructor() { this.mode = "local"; this.canEdit = true; this.cbs = []; }
+  async init() {
+    let data = null;
+    try { data = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch {}
+    try { this.hidden = new Set(JSON.parse(localStorage.getItem(LS_KEY + ".hidden") || "[]")); } catch { this.hidden = new Set(); }
+    this.jobs = Array.isArray(data) ? data : [];
+    await this.mergeSeed();
+  }
+  _save() { try { localStorage.setItem(LS_KEY, JSON.stringify(this.jobs)); } catch {} this.cbs.forEach((cb) => cb(this.jobs)); }
+  subscribe(cb) { this.cbs.push(cb); cb(this.jobs); }
+  async upsert(job) {
+    const i = this.jobs.findIndex((j) => j.id === job.id);
+    if (i >= 0) this.jobs[i] = { ...this.jobs[i], ...job }; else this.jobs.push(job);
+    this._save();
+  }
+  async remove(id) {
+    const j = this.jobs.find((x) => x.id === id);
+    if (j?.seeded) { this.hidden.add(id); try { localStorage.setItem(LS_KEY + ".hidden", JSON.stringify([...this.hidden])); } catch {} }
+    this.jobs = this.jobs.filter((x) => x.id !== id); this._save();
+  }
+  async mergeSeed() {
+    const { upserts, removes } = diffWithSeed(this.jobs, this.hidden);
+    const added = upserts.filter((u) => !this.jobs.some((j) => j.id === u.id)).length;
+    this.jobs = this.jobs.filter((j) => !removes.includes(j.id));
+    for (const u of upserts) { const i = this.jobs.findIndex((j) => j.id === u.id); if (i >= 0) this.jobs[i] = u; else this.jobs.push(u); }
+    this._save(); return { added, updated: upserts.length - added, removed: removes.length };
+  }
+}
+
+class FireStore {
+  constructor() { this.mode = "firebase"; this.canEdit = false; this.user = null; this.cbs = []; this.jobs = []; }
+  async init() {
+    const V = "10.12.2";
+    const appM = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+    const fsM = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+    const auM = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-auth.js`);
+    this.fs = fsM; this.au = auM;
+    const app = appM.initializeApp(firebaseConfig);
+    this.db = fsM.getFirestore(app);
+    this.auth = auM.getAuth(app);
+    this.col = fsM.collection(this.db, "jobs");
+
+    auM.onAuthStateChanged(this.auth, async (u) => {
+      this.user = u;
+      this.canEdit = !!u && u.email === OWNER_EMAIL;
+      this.cbs.forEach((cb) => cb(this.jobs));
+      this._maybeSync();
+    });
+    fsM.onSnapshot(this.col, (snap) => {
+      this.all = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      this.jobs = this.all.filter((j) => !j.hidden);
+      this.loaded = true;
+      this._maybeSync();
+      this.cbs.forEach((cb) => cb(this.jobs));
+    }, (err) => { console.error(err); toast("Firestore 연결 오류 — 콘솔을 확인하세요"); });
+  }
+  async _maybeSync() {
+    if (!this.canEdit || !this.loaded || this.synced) return;
+    this.synced = true;
+    const r = await this.mergeSeed();
+    if (r.added || r.removed) toast(`새 공고 ${r.added}건 추가 · ${r.removed}건 정리`);
+  }
+  subscribe(cb) { this.cbs.push(cb); cb(this.jobs); }
+  async upsert(job) { const { id, ...rest } = job; await this.fs.setDoc(this.fs.doc(this.db, "jobs", id), rest, { merge: true }); }
+  async remove(id) {
+    const j = (this.all || []).find((x) => x.id === id);
+    if (j?.seeded) await this.fs.setDoc(this.fs.doc(this.db, "jobs", id), { hidden: true }, { merge: true });
+    else await this.fs.deleteDoc(this.fs.doc(this.db, "jobs", id));
+  }
+  async mergeSeed() {
+    const all = this.all || [];
+    const hidden = new Set(all.filter((j) => j.hidden).map((j) => j.id));
+    const { upserts, removes } = diffWithSeed(all.filter((j) => !j.hidden), hidden);
+    const added = upserts.filter((u) => !all.some((j) => j.id === u.id)).length;
+    const b = this.fs.writeBatch(this.db);
+    upserts.forEach(({ id, ...rest }) => b.set(this.fs.doc(this.db, "jobs", id), rest, { merge: true }));
+    removes.forEach((id) => b.delete(this.fs.doc(this.db, "jobs", id)));
+    if (upserts.length || removes.length) await b.commit();
+    return { added, updated: upserts.length - added, removed: removes.length };
+  }
+  async login() { await this.au.signInWithPopup(this.auth, new this.au.GoogleAuthProvider()); }
+  async logout() { await this.au.signOut(this.auth); }
+}
+
+/* ───────────── 상태 ───────────── */
+const state = {
+  jobs: [],
+  loc: { type: "board", key: "beauty" },
+  history: [], future: [],
+  view: localStorage.getItem("jobdash.view") || "list",
+  sort: "deadline",
+  q: "",
+  sel: null,
+  editing: null,
+};
+let store;
+
+/* ───────────── 필터 & 정렬 ───────────── */
+function inLocation(j, loc) {
+  if (loc.type === "board") return j.board === loc.key && !isPast(j);
+  if (loc.type === "platform") {
+    const p = PLATFORMS.some((x) => x.v === j.platform) ? j.platform : "기타";
+    return p === loc.key && !isPast(j);
+  }
+  if (loc.type === "smart") {
+    if (loc.key === "past") return isPast(j);
+    if (isPast(j)) return false;
+    if (loc.key === "fresh") return isFresh(j);
+    if (loc.key === "soon") { const n = daysLeft(j.deadline); return n !== null && n <= 7; }
+    return (j.status || "") === loc.key;
+  }
+  return true;
+}
+function sortJobs(list) {
+  const BIG = 1e9;
+  const key = (j) => (j.deadline ? new Date(j.deadline).getTime() : BIG * 1e4);
+  const arr = [...list];
+  switch (state.sort) {
+    case "deadline": arr.sort((a, b) => key(a) - key(b) || a.company.localeCompare(b.company, "ko")); break;
+    case "deadline-desc": arr.sort((a, b) => {
+      const ka = a.deadline ? key(a) : -1, kb = b.deadline ? key(b) : -1; return kb - ka; }); break;
+    case "company": arr.sort((a, b) => a.company.localeCompare(b.company, "ko")); break;
+    case "added": arr.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)); break;
+  }
+  return arr;
+}
+function visibleJobs() {
+  const q = state.q.trim().toLowerCase();
+  let list = state.jobs.filter((j) => inLocation(j, state.loc));
+  if (q) list = list.filter((j) => [j.company, j.title, j.role, j.location, j.platform, j.type, j.memo, j.note].join(" ").toLowerCase().includes(q));
+  return sortJobs(list);
+}
+const locLabel = (loc) =>
+  loc.type === "board" ? BOARDS[loc.key].label : loc.type === "smart" ? SMART[loc.key].label : `태그: ${loc.key}`;
+
+/* ───────────── 렌더 ───────────── */
+const $ = (id) => document.getElementById(id);
+
+function renderSidebar() {
+  const count = (loc) => state.jobs.filter((j) => inLocation(j, loc)).length;
+  const item = (loc, inner) => {
+    const active = state.loc.type === loc.type && state.loc.key === loc.key;
+    return `<button class="side-item ${active ? "active" : ""}" data-type="${loc.type}" data-key="${esc(loc.key)}">${inner}<span class="cnt">${count(loc)}</span></button>`;
+  };
+  let h = `<div class="traffic"><span></span><span></span><span></span></div>`;
+  h += `<div class="side-h">채용 보드</div>`;
+  for (const [k, b] of Object.entries(BOARDS)) h += item({ type: "board", key: k }, `${icon(b.icon)}<span>${b.label}</span>`);
+  h += `<div class="side-h">스마트 폴더</div>`;
+  for (const [k, s] of Object.entries(SMART)) h += item({ type: "smart", key: k }, `${icon(s.icon)}<span>${s.label}</span>`);
+  h += `<div class="side-h">출처 태그</div>`;
+  for (const p of PLATFORMS) h += item({ type: "platform", key: p.v }, `<span class="dot" style="background:${p.color}"></span><span>${p.v}</span>`);
+
+  let foot = "";
+  if (store.mode === "local") {
+    foot = `이 브라우저에만 저장 중<br><button id="mergeBtn">지금 동기화</button>`;
+  } else if (store.user) {
+    foot = `${esc(store.user.email)}${store.canEdit ? "" : "<br>편집 권한 없음"}<br><button id="logoutBtn">로그아웃</button>${store.canEdit ? ` · <button id="mergeBtn">지금 동기화</button>` : ""}`;
+  } else {
+    foot = `보기 전용<br><button id="loginBtn">Google로 로그인해 편집</button>`;
+  }
+  h += `<div class="side-foot">${foot}<br>공고 업데이트 ${UPDATED_AT.replace(/-/g, ".")} · 매일 오전 10시</div>`;
+  $("sidebar").innerHTML = h;
+}
+
+function linkButtons(j, big = false) {
+  const primary = `<a class="lbtn primary" href="${esc(safeUrl(j.url))}" target="_blank" rel="noopener" title="${esc(j.url)}">공고 열기 ${icon("ext")}</a>`;
+  const search = j.searchUrl ? (big
+    ? `<a class="lbtn" href="${esc(safeUrl(j.searchUrl))}" target="_blank" rel="noopener">채용 사이트에서 검색 ${icon("search")}</a>`
+    : `<a class="lbtn icon-only" href="${esc(safeUrl(j.searchUrl))}" target="_blank" rel="noopener" title="채용 사이트에서 검색">${icon("search")}</a>`) : "";
+  return primary + search;
+}
+
+function renderList(list) {
+  const th = (key, label, cls = "", w = "") =>
+    `<th class="${cls} ${state.sort === key || (key === "deadline" && state.sort === "deadline-desc") ? "sorted" : ""}" data-sort="${key}" style="${w}">${label}${key === "deadline" ? (state.sort === "deadline-desc" ? " ▾" : state.sort === "deadline" ? " ▴" : "") : ""}</th>`;
+  let h = `<table class="list"><thead><tr>
+    ${th("company", "이름", "", "width:34%")}
+    ${th("company", "회사", "col-co", "width:12%")}
+    ${th("deadline", "서류 마감", "", "width:13%")}
+    <th style="width:8%">남은 기간</th>
+    <th class="col-period" style="width:11%">계약·근무 기간</th>
+    <th class="col-src" style="width:9%">출처</th>
+    <th class="col-status" style="width:8%">상태</th>
+    <th style="width:128px">링크</th>
+  </tr></thead><tbody>`;
+  list.forEach((j, i) => {
+    const d = ddayInfo(j.deadline); const st = statusOf(j.status);
+    h += `<tr data-id="${esc(j.id)}" class="${state.sel === j.id ? "sel" : ""} ${isPast(j) ? "past" : ""}">
+      <td class="c-name"><div class="name-cell"><span class="mini-folder">${folderSVG("m" + i)}</span><span class="t">${typePill(j.type)}${isFresh(j) ? '<span class="newb">NEW</span>' : ""}${esc(j.title)}<span class="co-m">${periodText(j) ? esc(periodText(j)) + " · " : ""}${esc(j.company)}</span></span></div></td>
+      <td class="col-co sub">${esc(j.company)}</td>
+      <td class="c-date sub">${fmtDate(j.deadline)}</td>
+      <td class="c-dday"><span class="dday ${d.cls}">${d.text}</span></td>
+      <td class="col-period sub">${esc(periodText(j) || "–")}</td>
+      <td class="col-src"><span class="tagdot"><span class="dot" style="background:${platformColor(j.platform)}"></span>${esc(j.platform)}</span></td>
+      <td class="col-status"><span class="tagdot status-pill"><span class="dot" style="background:${st.color}"></span>${st.label}</span></td>
+      <td class="c-links"><div class="link-btns">${linkButtons(j)}</div></td>
+    </tr>`;
+  });
+  return h + "</tbody></table>";
+}
+
+function renderGrid(list) {
+  let h = `<div class="grid">`;
+  list.forEach((j, i) => {
+    const d = ddayInfo(j.deadline); const st = statusOf(j.status);
+    h += `<div class="gitem ${state.sel === j.id ? "sel" : ""}" data-id="${esc(j.id)}" title="${esc(j.company)} — ${esc(j.title)}">
+      <div class="folder">${folderSVG("g" + i)}<span class="badge dday ${d.cls}">${d.text}</span></div>
+      <div class="gtype">${typePill(j.type)}${isFresh(j) ? '<span class="newb">NEW</span>' : ""}</div>
+      <div class="gname">${esc(j.title)}</div>
+      <div class="gco">${esc(j.company)}</div>
+      <div class="gtags"><span class="dot" style="background:${platformColor(j.platform)}"></span>${j.status ? `<span class="dot" style="background:${st.color}"></span>` : ""}</div>
+    </div>`;
+  });
+  return h + "</div>";
+}
+
+function renderContent() {
+  const list = visibleJobs();
+  if (!list.length) {
+    $("content").innerHTML = `<div class="empty">${folderSVG("e")}<div>${state.q ? "검색 결과가 없습니다" : "이 폴더에 항목이 없습니다"}</div></div>`;
+  } else {
+    $("content").innerHTML = state.view === "list" ? renderList(list) : renderGrid(list);
+  }
+  // 상태 표시줄
+  const urgent = list.filter((j) => { const n = daysLeft(j.deadline); return n !== null && n >= 0 && n <= 7; }).length;
+  $("statusbar").textContent = `${list.length}개 항목${urgent ? ` · 7일 이내 마감 ${urgent}건` : ""}`;
+  $("tbTitle").textContent = locLabel(state.loc);
+  $("pathbar").innerHTML = `${icon("home")}<span>한결</span><span class="sep">›</span><span>채용공고</span><span class="sep">›</span><span>${esc(locLabel(state.loc))}</span>`;
+  $("viewList").classList.toggle("on", state.view === "list");
+  $("viewGrid").classList.toggle("on", state.view === "grid");
+  $("backBtn").disabled = !state.history.length;
+  $("fwdBtn").disabled = !state.future.length;
+  $("sortSel").value = state.sort;
+  $("modeBadge").textContent = store.mode === "local" ? "로컬 저장" : store.canEdit ? "Firebase · 편집" : "Firebase · 보기";
+  $("addBtn").style.display = store.canEdit ? "" : "none";
+}
+
+function renderInspector() {
+  const j = state.jobs.find((x) => x.id === state.sel);
+  const insp = $("inspector");
+  $("win").classList.toggle("insp-open", !!j);
+  if (!j) { insp.classList.remove("open"); return; }
+  insp.classList.add("open");
+  const d = ddayInfo(j.deadline);
+  const ro = store.canEdit ? "" : "disabled";
+  $("inspInner").innerHTML = `
+    <div class="insp-head">
+      <div class="folder">${folderSVG("i")}</div>
+      <div><div style="margin-bottom:5px">${typePill(j.type)}${isFresh(j) ? '<span class="newb">NEW</span>' : ""}</div><div class="insp-title">${esc(j.title)}</div><div class="insp-co">${esc(j.company)}</div></div>
+      <button class="tb-btn insp-close" id="inspClose" title="닫기">${icon("close")}</button>
+    </div>
+    <div class="insp-sec">
+      <div class="insp-actions">${linkButtons(j, true)}</div>
+    </div>
+    <div class="insp-sec">
+      <h4>일반 정보</h4>
+      <dl class="kv">
+        <dt>서류 마감</dt><dd>${fmtDate(j.deadline)} <span class="dday ${d.cls}" style="margin-left:4px">${d.text}</span></dd>
+        <dt>고용형태</dt><dd>${esc(j.type || "확인 필요")}</dd>
+        <dt>계약 기간</dt><dd>${esc(j.contract || "명시 없음")}</dd>
+        <dt>출근·근무</dt><dd>${esc(j.start || "명시 없음")}</dd>
+        <dt>보드</dt><dd>${BOARDS[j.board]?.label || "-"}</dd>
+        <dt>직무</dt><dd>${esc(j.role || "-")}</dd>
+        <dt>경력</dt><dd>${esc(j.career || "-")}</dd>
+        <dt>근무지</dt><dd>${esc(j.location || "-")}</dd>
+        <dt>출처</dt><dd><span class="tagdot"><span class="dot" style="background:${platformColor(j.platform)}"></span>${esc(j.platform)}</span></dd>
+      </dl>
+      ${j.note ? `<p class="note" style="margin:10px 0 0">${esc(j.note)}</p>` : ""}
+    </div>
+    <div class="insp-sec">
+      <h4>지원 상태</h4>
+      <div class="status-group">${STATUS.map((s) => `<button class="chip ${(j.status || "") === s.v ? "on" : ""}" data-status="${s.v}" ${ro}><span class="dot" style="background:${s.color};margin:0"></span>${s.label}</button>`).join("")}</div>
+    </div>
+    <div class="insp-sec">
+      <h4>메모</h4>
+      <textarea class="memo" id="memoIn" placeholder="자소서 문항, 준비할 포트폴리오 등" ${ro}>${esc(j.memo || "")}</textarea>
+    </div>
+    ${store.canEdit ? `<div class="insp-sec" style="display:flex;gap:8px">
+      <button class="lbtn" id="editBtn" style="flex:1;justify-content:center;height:30px">편집</button>
+      <button class="lbtn danger" id="delBtn" style="flex:1;justify-content:center;height:30px">삭제</button>
+    </div>` : ""}
+  `;
+}
+
+function render() { renderSidebar(); renderContent(); renderInspector(); }
+
+/* ───────────── 이동 ───────────── */
+function go(loc, push = true) {
+  if (push) { state.history.push(state.loc); state.future = []; }
+  state.loc = loc; state.sel = null; render();
+}
+
+/* ───────────── 이벤트 ───────────── */
+function bind() {
+  $("sidebar").addEventListener("click", async (e) => {
+    const it = e.target.closest(".side-item");
+    if (it) return go({ type: it.dataset.type, key: it.dataset.key });
+    if (e.target.id === "loginBtn") { try { await store.login(); } catch (err) { toast("로그인 실패: " + err.code); } }
+    if (e.target.id === "logoutBtn") await store.logout();
+    if (e.target.id === "mergeBtn") { const r = await store.mergeSeed(); toast(r.added || r.removed || r.updated ? `추가 ${r.added} · 수정 ${r.updated} · 정리 ${r.removed}` : "이미 최신 상태입니다"); }
+  });
+  $("backBtn").onclick = () => { if (!state.history.length) return; state.future.push(state.loc); go(state.history.pop(), false); };
+  $("fwdBtn").onclick = () => { if (!state.future.length) return; state.history.push(state.loc); go(state.future.pop(), false); };
+  $("viewList").onclick = () => { state.view = "list"; localStorage.setItem("jobdash.view", "list"); renderContent(); };
+  $("viewGrid").onclick = () => { state.view = "grid"; localStorage.setItem("jobdash.view", "grid"); renderContent(); };
+  $("sortSel").onchange = (e) => { state.sort = e.target.value; renderContent(); };
+  $("searchIn").oninput = (e) => { state.q = e.target.value; renderContent(); };
+
+  $("content").addEventListener("click", (e) => {
+    const th = e.target.closest("th[data-sort]");
+    if (th) {
+      const k = th.dataset.sort;
+      state.sort = k === "deadline" ? (state.sort === "deadline" ? "deadline-desc" : "deadline") : k;
+      return renderContent();
+    }
+    if (e.target.closest("a")) return; // 링크 버튼은 그대로 이동
+    const row = e.target.closest("[data-id]");
+    state.sel = row ? row.dataset.id : null;
+    renderContent(); renderInspector();
+  });
+  $("content").addEventListener("dblclick", (e) => {
+    const row = e.target.closest("[data-id]"); if (!row) return;
+    const j = state.jobs.find((x) => x.id === row.dataset.id);
+    if (j) openLink(j.url);
+  });
+
+  $("inspector").addEventListener("click", async (e) => {
+    if (e.target.closest("#inspClose")) { state.sel = null; renderContent(); renderInspector(); return; }
+    const chip = e.target.closest(".chip[data-status]");
+    if (chip && store.canEdit) { await store.upsert({ id: state.sel, status: chip.dataset.status }); return; }
+    if (e.target.id === "delBtn") {
+      const j = state.jobs.find((x) => x.id === state.sel);
+      if (!j) return;
+      if (e.target.dataset.armed) { await store.remove(j.id); state.sel = null; toast("삭제했습니다"); }
+      else { e.target.dataset.armed = "1"; e.target.textContent = "한 번 더 누르면 삭제"; }
+    }
+    if (e.target.id === "editBtn") openSheet(state.jobs.find((x) => x.id === state.sel));
+  });
+  let memoTimer;
+  $("inspector").addEventListener("input", (e) => {
+    if (e.target.id !== "memoIn" || !store.canEdit) return;
+    clearTimeout(memoTimer); const id = state.sel; const v = e.target.value;
+    memoTimer = setTimeout(() => store.upsert({ id, memo: v }), 600);
+  });
+
+  $("addBtn").onclick = () => openSheet(null);
+  $("cancelBtn").onclick = closeSheet;
+  $("sheetBg").addEventListener("click", (e) => { if (e.target.id === "sheetBg") closeSheet(); });
+  $("saveBtn").onclick = saveSheet;
+
+  document.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "f") { e.preventDefault(); $("searchIn").focus(); return; }
+    if (e.key === "Escape") { if ($("sheetBg").classList.contains("open")) closeSheet(); else { state.sel = null; renderContent(); renderInspector(); } return; }
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const list = visibleJobs(); if (!list.length) return;
+      let i = list.findIndex((j) => j.id === state.sel);
+      i = e.key === "ArrowDown" ? Math.min(list.length - 1, i + 1) : Math.max(0, i - 1);
+      state.sel = list[i].id; renderContent(); renderInspector(); e.preventDefault();
+    }
+    if (e.key === "Enter" && state.sel) {
+      const j = state.jobs.find((x) => x.id === state.sel); if (j) openLink(j.url);
+    }
+  });
+}
+
+/* ───────────── 추가/편집 시트 ───────────── */
+function openSheet(job) {
+  state.editing = job ? job.id : null;
+  const f = $("jobForm"); f.reset();
+  $("sheetTitle").textContent = job ? "공고 편집" : "새 공고 추가";
+  const base = job || { board: state.loc.type === "board" ? state.loc.key : "beauty", platform: "사람인" };
+  ["board", "company", "title", "type", "contract", "start", "role", "career", "location", "platform", "url", "note"].forEach((k) => { if (base[k] != null) f.elements[k].value = base[k]; });
+  f.elements.deadline.value = base.deadline || "";
+  f.elements.always.checked = !!job && !job.deadline;
+  $("sheetBg").classList.add("open");
+  setTimeout(() => f.elements.company.focus(), 50);
+}
+function closeSheet() { $("sheetBg").classList.remove("open"); }
+async function saveSheet() {
+  const f = $("jobForm");
+  if (!f.reportValidity()) return;
+  const v = Object.fromEntries(new FormData(f).entries());
+  const job = {
+    id: state.editing || "u-" + Date.now().toString(36),
+    board: v.board, company: v.company.trim(), title: v.title.trim(), role: v.role.trim(), career: v.career.trim(),
+    location: v.location.trim(), platform: v.platform, url: v.url.trim(), note: v.note.trim(),
+    type: v.type, contract: v.contract.trim() || null, start: v.start.trim() || null,
+    deadline: f.elements.always.checked ? null : v.deadline || null,
+    searchUrl: `https://www.saramin.co.kr/zf_user/search?searchword=${encodeURIComponent(v.company.trim())}`,
+  };
+  if (!state.editing) {
+    const t = todayKST();
+    Object.assign(job, { status: "", memo: "", addedAt: Date.now(), foundAt: `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}` });
+  }
+  await store.upsert(job);
+  closeSheet(); state.sel = job.id;
+  if (job.board && state.loc.type === "board" && state.loc.key !== job.board) go({ type: "board", key: job.board });
+  toast(state.editing ? "수정했습니다" : "공고를 추가했습니다");
+}
+
+function openLink(u) { const a = document.createElement("a"); a.href = safeUrl(u); a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); }
+
+/* ───────────── 토스트 ───────────── */
+let toastTimer;
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+/* ───────────── 시작 ───────────── */
+(async function main() {
+  const useFirebase = !!(firebaseConfig && firebaseConfig.apiKey);
+  store = useFirebase ? new FireStore() : new LocalStore();
+  try { await store.init(); }
+  catch (err) {
+    console.error(err); toast("Firebase 초기화 실패 — 로컬 모드로 전환합니다");
+    store = new LocalStore(); await store.init();
+  }
+  bind();
+  store.subscribe((jobs) => {
+    // Firebase 보기 전용 + 아직 비어 있으면 기본 공고를 미리보기로 표시
+    state.jobs = jobs.length || store.mode === "local" ? jobs
+      : (store.loaded ? SEED_JOBS.map((j) => ({ ...j, status: "", memo: "" })) : []);
+    render();
+  });
+})();
