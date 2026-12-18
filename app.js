@@ -136,6 +136,27 @@ function diffWithSeed(existing, hiddenIds = new Set()) {
   return { upserts, removes };
 }
 
+/** Firestore 내용 + 최신 data.js를 화면에서 바로 합쳐 보여줌 (로그인 없이도 새 공고가 보이게) */
+function mergeView(all) {
+  const hidden = new Set(all.filter((j) => j.hidden).map((j) => j.id));
+  const byId = new Map(all.map((j) => [j.id, j]));
+  const seedIds = new Set(SEED_JOBS.map((s) => s.id));
+  const out = [];
+  for (const s of SEED_JOBS) {
+    if (hidden.has(s.id)) continue;
+    const cur = byId.get(s.id);
+    out.push({ ...(cur || {}), ...s, seeded: true, status: cur?.status || "", memo: cur?.memo || "", addedAt: cur?.addedAt || 0 });
+  }
+  for (const j of all) {
+    if (j.hidden || seedIds.has(j.id)) continue;
+    const wasSeed = j.seeded || /^[bm]-/.test(j.id);
+    if (wasSeed && !KEEP_STATUSES.includes(j.status)) continue; // 기준에서 빠진 공고
+    if (!j.title) continue;
+    out.push(j);
+  }
+  return out;
+}
+
 class LocalStore {
   constructor() { this.mode = "local"; this.canEdit = true; this.cbs = []; }
   async init() {
@@ -187,7 +208,7 @@ class FireStore {
     });
     fsM.onSnapshot(this.col, (snap) => {
       this.all = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      this.jobs = this.all.filter((j) => !j.hidden);
+      this.jobs = mergeView(this.all);
       this.loaded = true;
       this._maybeSync();
       this.cbs.forEach((cb) => cb(this.jobs));
@@ -200,7 +221,11 @@ class FireStore {
     if (r.added || r.removed) toast(`새 공고 ${r.added}건 추가 · ${r.removed}건 정리`);
   }
   subscribe(cb) { this.cbs.push(cb); cb(this.jobs); }
-  async upsert(job) { const { id, ...rest } = job; await this.fs.setDoc(this.fs.doc(this.db, "jobs", id), rest, { merge: true }); }
+  async upsert(job) {
+    const base = this.jobs.find((j) => j.id === job.id) || {};
+    const { id, ...rest } = { ...base, ...job };
+    await this.fs.setDoc(this.fs.doc(this.db, "jobs", id), rest, { merge: true });
+  }
   async remove(id) {
     const j = (this.all || []).find((x) => x.id === id);
     if (j?.seeded) await this.fs.setDoc(this.fs.doc(this.db, "jobs", id), { hidden: true }, { merge: true });
