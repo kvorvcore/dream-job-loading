@@ -391,7 +391,7 @@ function renderList(list) {
   list.forEach((j, i) => {
     const d = ddayOf(j); const st = statusOf(j.status);
     h += `<tr data-id="${esc(j.id)}" class="${state.sel === j.id ? "sel" : ""} ${isPast(j) ? "past" : ""}">
-      <td class="c-name"><div class="name-cell"><span class="mini-folder">${folderSVG("m" + i)}</span><span class="t">${pendingPill(j)}${typePill(j.type)}${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}${checkPill(j)}${esc(j.title)}<span class="co-m">${periodText(j) ? esc(periodText(j)) + " · " : ""}${esc(j.company)}</span></span></div></td>
+      <td class="c-name"><div class="name-cell"><span class="mini-folder">${folderSVG("m" + i)}</span><span class="t">${pendingPill(j)}${typePill(j.type)}${checkPill(j)}<span class="tt">${esc(j.title)}</span>${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}<span class="co-m">${periodText(j) ? esc(periodText(j)) + " · " : ""}${esc(j.company)}</span></span></div></td>
       <td class="col-co sub">${esc(j.company)}</td>
       <td class="c-date sub">${dateOf(j)}</td>
       <td class="c-dday"><span class="dday ${d.cls}">${d.text}</span></td>
@@ -410,8 +410,8 @@ function renderGrid(list) {
     const d = ddayOf(j); const st = statusOf(j.status);
     h += `<div class="gitem ${state.sel === j.id ? "sel" : ""}" data-id="${esc(j.id)}" title="${esc(j.company)} — ${esc(j.title)}">
       <div class="folder">${folderSVG("g" + i)}<span class="badge dday ${d.cls}">${d.text}</span></div>
-      <div class="gtype">${pendingPill(j)}${typePill(j.type)}${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}${checkPill(j)}</div>
-      <div class="gname">${esc(j.title)}</div>
+      <div class="gtype">${pendingPill(j)}${typePill(j.type)}${checkPill(j)}</div>
+      <div class="gname">${esc(j.title)}${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}</div>
       <div class="gco">${esc(j.company)}</div>
       <div class="gtags"><span class="dot" style="background:${platformColor(j.platform)}"></span>${j.status ? `<span class="dot" style="background:${st.color}"></span>` : ""}</div>
     </div>`;
@@ -451,7 +451,7 @@ function renderInspector() {
   $("inspInner").innerHTML = `
     <div class="insp-head">
       <div class="folder">${folderSVG("i")}</div>
-      <div><div style="margin-bottom:5px">${pendingPill(j)}${typePill(j.type)}${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}${checkPill(j)}</div><div class="insp-title">${esc(j.title)}</div><div class="insp-co">${esc(j.company)}</div></div>
+      <div><div style="margin-bottom:5px">${pendingPill(j)}${typePill(j.type)}${checkPill(j)}</div><div class="insp-title">${esc(j.title)}${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}</div><div class="insp-co">${esc(j.company)}</div></div>
       <button class="tb-btn insp-close" id="inspClose" title="닫기">${icon("close")}</button>
     </div>
     <div class="insp-sec">
