@@ -43,7 +43,7 @@ const TYPE_STYLE = {
   "계약직": "background:#f1ecfb;color:#7a62a8",
   "전환형 인턴": "background:#e7f5ec;color:#4c8a62",
   "체험형 인턴": "background:#fcf1e2;color:#a3784a",
-  "인턴": "background:#eef6ea;color:#6a8a56",
+  "인턴": "background:#e7f5ec;color:#4c8a62",
   "아르바이트": "background:#fbecf1;color:#a8637c",
 };
 const PLATFORM_HOSTS = [
