@@ -33,13 +33,13 @@
       radial-gradient(1000px 700px at 90% 20%, #c9e4ff 0%, transparent 55%),
       radial-gradient(900px 600px at 50% 100%, #e5dbff 0%, transparent 60%),
       #f3eef6;
-    display:flex; align-items:center; justify-content:center; padding:36px;
+    display:flex; align-items:center; justify-content:center; padding:clamp(12px, 2vw, 28px);
   }
   button,input,select,textarea{font-family:inherit;font-size:13px;color:inherit}
 
   /* ── window ── */
   .window{
-    width:min(1240px,100%); height:min(820px, calc(100vh - 72px));
+    width:min(1800px,100%); height:calc(100vh - 2 * clamp(12px, 2vw, 28px)); min-height:560px;
     background:var(--win-bg); border-radius:12px; overflow:hidden; display:flex;
     box-shadow:0 0 0 .5px rgba(0,0,0,.18), 0 22px 70px rgba(30,20,60,.28), 0 4px 14px rgba(0,0,0,.08);
   }
