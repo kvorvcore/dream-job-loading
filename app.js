@@ -1,5 +1,6 @@
 // 공고 목록은 매일 바뀌므로 브라우저에 저장된 옛 파일을 쓰지 않도록 항상 새로 받아옴
 const { SEED_JOBS, UPDATED_AT } = await import(`./data.js?t=${Date.now()}`);
+const { analyzeLink } = await import(`./analyze.js?v=20261218f`);
 import { firebaseConfig, OWNER_EMAIL } from "./firebase-config.js";
 
 /* ───────────── 상수 ───────────── */
@@ -466,6 +467,7 @@ function renderInspector() {
       <h4>메모</h4>
       <textarea class="memo" id="memoIn" placeholder="자소서 문항, 준비할 포트폴리오 등" ${ro}>${esc(j.memo || "")}</textarea>
     </div>
+    ${store.canEdit && j.pending ? `<div class="insp-sec"><button class="lbtn primary" id="reanalyzeBtn" style="width:100%;justify-content:center;height:32px">지금 다시 분석하기</button></div>` : ""}
     ${store.canEdit ? `<div class="insp-sec" style="display:flex;gap:8px">
       <button class="lbtn" id="editBtn" style="flex:1;justify-content:center;height:30px">편집</button>
       <button class="lbtn danger" id="delBtn" style="flex:1;justify-content:center;height:30px">삭제</button>
@@ -527,6 +529,19 @@ function bind() {
       if (!j) return;
       if (e.target.dataset.armed) { await store.remove(j.id); state.sel = null; toast("삭제했습니다"); }
       else { e.target.dataset.armed = "1"; e.target.textContent = "한 번 더 누르면 삭제"; }
+    }
+    if (e.target.id === "reanalyzeBtn") {
+      const j = state.jobs.find((x) => x.id === state.sel); if (!j) return;
+      e.target.disabled = true; e.target.textContent = "분석 중…";
+      let r = null; try { r = await analyzeLink(j.url); } catch {}
+      if (r && r.ok) {
+        const upd = { id: j.id, pending: false, title: r.title, company: r.company || j.company, platform: r.platform,
+          board: (!j.board || j.board === "auto") ? (r.isBeauty ? "beauty" : "marketing") : j.board,
+          type: j.type || r.type, contract: j.contract || r.contract, start: j.start || r.start, deadline: j.deadline || r.deadline,
+          career: j.career || r.career, location: j.location || r.location, note: [j.note, r.note].filter(Boolean).join(" "), verify: r.verify };
+        await store.upsert(upd); toast("분석 완료!");
+      } else { e.target.disabled = false; e.target.textContent = "지금 다시 분석하기"; toast("아직 이 페이지를 읽지 못했어요. 아침 업데이트 때 다시 시도할게요"); }
+      return;
     }
     if (e.target.id === "editBtn") openSheet(state.jobs.find((x) => x.id === state.sel));
   });
@@ -647,17 +662,44 @@ async function saveSheet() {
   if (linkOnly) {
     const t = todayKST();
     const today = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+    const saveBtn = $("saveBtn"); saveBtn.disabled = true; saveBtn.textContent = "분석 중…";
+    let r = null;
+    try { r = await analyzeLink(url); } catch (err) { console.warn("분석 실패", err); }
+    saveBtn.disabled = false; saveBtn.textContent = "저장";
+    const userDeadline = f.elements.always.checked ? null : v.deadline || null;
+    if (r && r.ok) {
+      const job = {
+        id: "u-" + Date.now().toString(36), pending: false, url,
+        board: v.board === "auto" ? (r.isBeauty ? "beauty" : "marketing") : v.board,
+        platform: v.platform === "auto" ? r.platform : platform,
+        company: v.company.trim() || r.company || r.platform, title: r.title,
+        role: v.role.trim(), career: v.career.trim() || r.career, location: v.location.trim() || r.location,
+        type: v.type || r.type, contract: v.contract.trim() || r.contract, start: v.start.trim() || r.start,
+        deadline: userDeadline || r.deadline,
+        note: [v.note.trim(), r.note].filter(Boolean).join(" "),
+        verify: r.verify.filter((x) => !(x === "마감일" && userDeadline) && !(x === "고용형태" && v.type)),
+        status: "", memo: "", addedAt: Date.now(), foundAt: today,
+        searchUrl: `https://www.saramin.co.kr/zf_user/search?searchword=${encodeURIComponent(v.company.trim() || r.company || "")}`,
+      };
+      if (!job.verify.length) delete job.verify;
+      await store.upsert(job);
+      closeSheet(); state.sel = job.id;
+      if (state.loc.type === "board" && state.loc.key !== job.board) go({ type: "board", key: job.board }); else render();
+      toast(`분석 완료 · ${job.board === "beauty" ? "뷰티" : "마케팅 · 광고"} 보드에 추가했어요`);
+      return;
+    }
+    // 분석 실패 → 분석 대기로 넣고 아침 업데이트 때 다시 시도
     const job = {
       id: "u-" + Date.now().toString(36), pending: true, board: v.board, url, platform,
       company: v.company.trim() || platform, title: `${platform} 공고 (분석 대기)`,
       role: v.role.trim(), career: v.career.trim(), location: v.location.trim(), note: v.note.trim(),
       type: v.type || "", contract: v.contract.trim() || null, start: v.start.trim() || null,
-      deadline: f.elements.always.checked ? null : v.deadline || null,
-      verify: ["공고 정보 — 다음 날 아침 자동 분석"], status: "", memo: "", addedAt: Date.now(), foundAt: today,
+      deadline: userDeadline, verify: ["공고 정보 — 자동 분석 실패, 아침 업데이트 때 다시 분석"],
+      status: "", memo: "", addedAt: Date.now(), foundAt: today,
     };
     await store.upsert(job);
     closeSheet(); state.sel = job.id; render();
-    toast("분석 대기로 추가했어요. 내일 아침 업데이트 때 자동으로 채워져요");
+    toast("이 사이트는 바로 읽지 못했어요. 분석 대기로 넣고 내일 아침 다시 분석할게요");
     return;
   }
   if (!v.company.trim() || !v.title.trim()) { toast("직접 입력할 땐 회사와 공고명을 적어 주세요"); return; }

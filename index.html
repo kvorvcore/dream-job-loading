@@ -325,7 +325,7 @@
     <h3 id="sheetTitle">새 공고 추가</h3>
     <form class="form" id="jobForm" autocomplete="off">
       <label>공고 링크</label><input name="url" type="url" placeholder="https:// — 링크만 넣고 저장해도 돼요" required />
-      <div></div><p class="form-hint">링크만 넣으면 '분석 대기'로 바로 추가되고, 다음 날 아침 자동 업데이트 때 회사·공고명·마감일·말머리·보드가 채워져요. 아는 정보가 있으면 아래에 적어도 돼요.</p>
+      <div></div><p class="form-hint">링크만 넣고 저장하면 공고 페이지를 바로 읽어서 회사·공고명·마감일·말머리·보드를 채워요. 읽지 못한 사이트는 '분석 대기'로 넣고 아침 업데이트 때 다시 분석해요. 직접 적은 칸은 분석 결과보다 우선해요.</p>
       <label>보드</label>
       <select name="board"><option value="auto">자동 분류</option><option value="beauty">뷰티</option><option value="marketing">마케팅 · 광고</option></select>
       <label>회사</label><input name="company" />
@@ -354,6 +354,6 @@
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="./app.js?v=20261218e"></script>
+<script type="module" src="./app.js?v=20261218f"></script>
 </body>
 </html>
