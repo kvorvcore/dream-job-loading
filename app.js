@@ -22,7 +22,7 @@ const STATUS = [
   { v: "interest", label: "관심", color: "var(--yellow)" },
   { v: "plan", label: "지원 예정", color: "var(--blue)" },
   { v: "applied", label: "지원 완료", color: "var(--green)" },
-  { v: "pass", label: "패스", color: "#c7c7cc" },
+  { v: "pass", label: "제외", color: "#c7c7cc" },
 ];
 const PLATFORMS = [
   { v: "사람인", color: "var(--red)" },
