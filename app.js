@@ -26,25 +26,25 @@ const STATUS = [
   { v: "pass", label: "제외", color: "#c7c7cc" },
 ];
 const PLATFORMS = [
-  { v: "사람인", color: "var(--red)" },
-  { v: "잡코리아", color: "var(--blue)" },
-  { v: "잡플래닛", color: "var(--green)" },
-  { v: "리멤버", color: "var(--purple)" },
-  { v: "원티드", color: "#00b2a9" },
-  { v: "링커리어", color: "#5b5bd6" },
-  { v: "캐치", color: "#ff5c8a" },
-  { v: "슈퍼루키", color: "#e0a800" },
-  { v: "기업 홈페이지", color: "var(--orange)" },
-  { v: "기타", color: "var(--gray)" },
+  { v: "사람인", color: "#f4a9a8" },
+  { v: "잡코리아", color: "#a9c5f3" },
+  { v: "잡플래닛", color: "#a8dcb6" },
+  { v: "리멤버", color: "#cfb8ec" },
+  { v: "원티드", color: "#9edbd6" },
+  { v: "링커리어", color: "#b7b6ef" },
+  { v: "캐치", color: "#f6b8cc" },
+  { v: "슈퍼루키", color: "#f3dc9b" },
+  { v: "기업 홈페이지", color: "#f7c9a3" },
+  { v: "기타", color: "#cfcfd6" },
 ];
 const TYPES = ["정규직", "계약직", "전환형 인턴", "체험형 인턴", "인턴", "아르바이트"];
 const TYPE_STYLE = {
-  "정규직": "background:#e6f0ff;color:#0058c7",
-  "계약직": "background:#f1ecff;color:#6b3fc4",
-  "전환형 인턴": "background:#e4f7ea;color:#16793a",
-  "체험형 인턴": "background:#fff1dc;color:#a85600",
-  "인턴": "background:#eef7e9;color:#3f7a1e",
-  "아르바이트": "background:#fde8ef;color:#b0245c",
+  "정규직": "background:#e8effc;color:#4a6aa8",
+  "계약직": "background:#f1ecfb;color:#7a62a8",
+  "전환형 인턴": "background:#e7f5ec;color:#4c8a62",
+  "체험형 인턴": "background:#fcf1e2;color:#a3784a",
+  "인턴": "background:#eef6ea;color:#6a8a56",
+  "아르바이트": "background:#fbecf1;color:#a8637c",
 };
 const PLATFORM_HOSTS = [
   ["saramin", "사람인"], ["jobkorea", "잡코리아"], ["jobplanet", "잡플래닛"], ["rememberapp", "리멤버"], ["remember", "리멤버"],
@@ -77,6 +77,7 @@ const ICONS = {
   ext: '<path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
   search: '<circle cx="7" cy="7" r="4.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m10.4 10.4 3.2 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
   close: '<path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  chev: '<path d="m6 4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
   ban: '<circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M3.9 12.1 12.1 3.9" stroke="currentColor" stroke-width="1.4"/>',
 };
 const icon = (name, extra = "") => `<svg viewBox="0 0 16 16" ${extra}>${ICONS[name]}</svg>`;
@@ -84,8 +85,8 @@ const icon = (name, extra = "") => `<svg viewBox="0 0 16 16" ${extra}>${ICONS[na
 function folderSVG(id = "f") {
   return `<svg viewBox="0 0 88 70" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fb0f0"/><stop offset="1" stop-color="#2f93e0"/></linearGradient>
-      <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3fb"/><stop offset="1" stop-color="#5dbcf5"/></linearGradient>
+      <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9c6ef"/><stop offset="1" stop-color="#93b3e6"/></linearGradient>
+      <linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0f7"/><stop offset="1" stop-color="#b4cdf2"/></linearGradient>
     </defs>
     <path d="M6 8a5 5 0 0 1 5-5h20.5a5 5 0 0 1 3.8 1.8L39 9h38a5 5 0 0 1 5 5v44a5 5 0 0 1-5 5H11a5 5 0 0 1-5-5Z" fill="url(#${id}b)"/>
     <rect x="6" y="16" width="76" height="49" rx="5" fill="url(#${id}f)"/>
@@ -331,12 +332,20 @@ function renderSidebar() {
     return `<button class="side-item ${active ? "active" : ""}" data-type="${loc.type}" data-key="${esc(loc.key)}">${inner}<span class="cnt">${count(loc)}</span></button>`;
   };
   let h = `<div class="traffic"><span></span><span></span><span></span></div>`;
-  h += `<div class="side-h">채용 보드</div>`;
-  for (const [k, b] of Object.entries(BOARDS)) h += item({ type: "board", key: k }, `${icon(b.icon)}<span>${b.label}</span>`);
-  h += `<div class="side-h">스마트 폴더</div>`;
-  for (const [k, s] of Object.entries(SMART)) h += item({ type: "smart", key: k }, `${icon(s.icon)}<span>${s.label}</span>`);
-  h += `<div class="side-h">출처 태그</div>`;
-  for (const p of PLATFORMS) h += item({ type: "platform", key: p.v }, `<span class="dot" style="background:${p.color}"></span><span>${p.v}</span>`);
+  const collapsed = (() => { try { return JSON.parse(localStorage.getItem("jobdash.collapsed") || "{}"); } catch { return {}; } })();
+  const section = (key, title, body) => {
+    const c = !!collapsed[key];
+    return `<button class="side-h ${c ? "collapsed" : ""}" data-sec="${key}"><span class="caret">${icon("chev")}</span>${title}</button><div class="side-sec ${c ? "hide" : ""}">${body}</div>`;
+  };
+  let g = "";
+  for (const [k, b] of Object.entries(BOARDS)) g += item({ type: "board", key: k }, `${icon(b.icon)}<span>${b.label}</span>`);
+  h += section("boards", "채용 보드", g);
+  g = "";
+  for (const [k, s] of Object.entries(SMART)) g += item({ type: "smart", key: k }, `${icon(s.icon)}<span>${s.label}</span>`);
+  h += section("smart", "스마트 폴더", g);
+  g = "";
+  for (const p of PLATFORMS) g += item({ type: "platform", key: p.v }, `<span class="dot" style="background:${p.color}"></span><span>${p.v}</span>`);
+  h += section("platforms", "출처 태그", g);
 
   let foot = "";
   if (store.mode === "local") {
@@ -491,6 +500,16 @@ function go(loc, push = true) {
 /* ───────────── 이벤트 ───────────── */
 function bind() {
   $("sidebar").addEventListener("click", async (e) => {
+    const sec = e.target.closest(".side-h[data-sec]");
+    if (sec) {
+      let c = {};
+      try { c = JSON.parse(localStorage.getItem("jobdash.collapsed") || "{}"); } catch {}
+      c[sec.dataset.sec] = !c[sec.dataset.sec];
+      try { localStorage.setItem("jobdash.collapsed", JSON.stringify(c)); } catch {}
+      sec.classList.toggle("collapsed", c[sec.dataset.sec]);
+      sec.nextElementSibling.classList.toggle("hide", c[sec.dataset.sec]);
+      return;
+    }
     const it = e.target.closest(".side-item");
     if (it) return go({ type: it.dataset.type, key: it.dataset.key });
     if (e.target.id === "loginBtn") { try { await store.login(); } catch (err) { toast("로그인 실패: " + err.code); } }
