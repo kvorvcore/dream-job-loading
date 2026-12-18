@@ -340,7 +340,7 @@ function renderList(list) {
       <td class="c-dday"><span class="dday ${d.cls}">${d.text}</span></td>
       <td class="col-period sub">${esc(periodText(j) || "–")}</td>
       <td class="col-src"><span class="tagdot"><span class="dot" style="background:${platformColor(j.platform)}"></span>${esc(j.platform)}</span></td>
-      <td class="col-status"><span class="tagdot status-pill"><span class="dot" style="background:${st.color}"></span>${st.label}</span></td>
+      <td class="col-status"><button class="st-btn" data-st-id="${esc(j.id)}" title="클릭해서 상태 바꾸기"><span class="dot" style="background:${st.color};margin:0"></span>${st.label}<svg viewBox="0 0 10 10" width="8" height="8"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></td>
       <td class="c-links"><div class="link-btns">${linkButtons(j)}</div></td>
     </tr>`;
   });
@@ -463,6 +463,8 @@ function bind() {
       state.sort = k === "deadline" ? (state.sort === "deadline" ? "deadline-desc" : "deadline") : k;
       return renderContent();
     }
+    const stBtn = e.target.closest(".st-btn");
+    if (stBtn) { e.stopPropagation(); openStatusMenu(stBtn); return; }
     if (e.target.closest("a")) return; // 링크 버튼은 그대로 이동
     const row = e.target.closest("[data-id]");
     state.sel = row ? row.dataset.id : null;
@@ -500,6 +502,7 @@ function bind() {
 
   document.addEventListener("keydown", (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key === "f") { e.preventDefault(); $("searchIn").focus(); return; }
+    if (e.key === "Escape" && document.getElementById("stMenu")) { closeStatusMenu(); return; }
     if (e.key === "Escape") { if ($("sheetBg").classList.contains("open")) closeSheet(); else { state.sel = null; renderContent(); renderInspector(); } return; }
     if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -513,6 +516,34 @@ function bind() {
     }
   });
 }
+
+/* ───────────── 상태 바로 바꾸기 메뉴 ───────────── */
+function closeStatusMenu() { document.getElementById("stMenu")?.remove(); }
+function openStatusMenu(btn) {
+  const already = document.getElementById("stMenu");
+  if (already && already.dataset.for === btn.dataset.stId) return closeStatusMenu();
+  closeStatusMenu();
+  if (!store.canEdit) { toast("로그인해야 상태를 바꿀 수 있어요"); return; }
+  const id = btn.dataset.stId;
+  const j = state.jobs.find((x) => x.id === id); if (!j) return;
+  const m = document.createElement("div");
+  m.id = "stMenu"; m.className = "st-menu"; m.dataset.for = id;
+  m.innerHTML = STATUS.map((st) => `<button data-v="${st.v}" class="${(j.status || "") === st.v ? "on" : ""}"><span class="dot" style="background:${st.color};margin:0"></span>${st.label}${(j.status || "") === st.v ? '<span class="chk">✓</span>' : ""}</button>`).join("");
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect();
+  const top = Math.min(r.bottom + 4, window.innerHeight - m.offsetHeight - 8);
+  m.style.left = Math.min(r.left, window.innerWidth - m.offsetWidth - 8) + "px";
+  m.style.top = top + "px";
+  m.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("button[data-v]"); if (!b) return;
+    ev.stopPropagation(); closeStatusMenu();
+    await store.upsert({ id, status: b.dataset.v });
+    toast(`'${statusOf(b.dataset.v).label}'(으)로 바꿨어요`);
+  });
+}
+document.addEventListener("click", (e) => { if (!e.target.closest("#stMenu") && !e.target.closest(".st-btn")) closeStatusMenu(); });
+window.addEventListener("resize", closeStatusMenu);
+document.addEventListener("scroll", closeStatusMenu, true);
 
 /* ───────────── 표 칸 너비 조절 (엑셀처럼) ───────────── */
 const colDrag = { active: false, justEnded: false };
