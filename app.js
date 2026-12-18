@@ -300,6 +300,7 @@ function inLocation(j, loc) {
   }
   return true;
 }
+const coKey = (c = "") => c.replace(/㈜|\(주\)|（주）|주식회사|유한회사|\(유\)/g, "").trim();
 function sortJobs(list) {
   const BIG = 1e9;
   const key = (j) => (j.deadline ? new Date(j.deadline).getTime() : BIG * 1e4);
@@ -308,7 +309,10 @@ function sortJobs(list) {
     case "deadline": arr.sort((a, b) => key(a) - key(b) || a.company.localeCompare(b.company, "ko")); break;
     case "deadline-desc": arr.sort((a, b) => {
       const ka = a.deadline ? key(a) : -1, kb = b.deadline ? key(b) : -1; return kb - ka; }); break;
-    case "company": arr.sort((a, b) => a.company.localeCompare(b.company, "ko")); break;
+    case "company": arr.sort((a, b) => coKey(a.company).localeCompare(coKey(b.company), "ko") || key(a) - key(b)); break;
+    case "company-desc": arr.sort((a, b) => coKey(b.company).localeCompare(coKey(a.company), "ko") || key(a) - key(b)); break;
+    case "title": arr.sort((a, b) => a.title.localeCompare(b.title, "ko")); break;
+    case "title-desc": arr.sort((a, b) => b.title.localeCompare(a.title, "ko")); break;
     case "added": arr.sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)); break;
   }
   return arr;
@@ -368,7 +372,7 @@ function linkButtons(j, big = false) {
 }
 
 const COLS = [
-  { key: "name", label: "이름", sort: "company", w: "34%" },
+  { key: "name", label: "이름", sort: "title", w: "34%" },
   { key: "co", label: "회사", sort: "company", cls: "col-co", w: "12%" },
   { key: "deadline", label: "서류 마감", sort: "deadline", w: "13%" },
   { key: "dday", label: "남은 기간", w: "8%" },
@@ -383,8 +387,8 @@ function saveColWidths(w) { try { w ? localStorage.setItem(COLW_KEY, JSON.string
 
 function renderList(list) {
   const cw = loadColWidths(); // { key: px } — 사용자가 드래그로 정한 너비
-  const sortedMark = (c) => (c.sort && (state.sort === c.sort || (c.sort === "deadline" && state.sort === "deadline-desc"))) ? "sorted" : "";
-  const arrow = (c) => c.sort === "deadline" ? (state.sort === "deadline-desc" ? " ▾" : state.sort === "deadline" ? " ▴" : "") : "";
+  const sortedMark = (c) => (c.sort && (state.sort === c.sort || state.sort === c.sort + "-desc")) ? "sorted" : "";
+  const arrow = (c) => !c.sort ? "" : state.sort === c.sort + "-desc" ? " ▾" : state.sort === c.sort ? " ▴" : "";
   const ths = COLS.map((c, i) => `<th class="${c.cls || ""} ${sortedMark(c)}" data-col="${c.key}" ${c.sort ? `data-sort="${c.sort}"` : ""} style="width:${cw && cw[c.key] ? cw[c.key] + "px" : c.w}">${c.label}${arrow(c)}${i < COLS.length - 1 ? '<span class="col-resizer" title="드래그해서 너비 조절 · 더블클릭하면 원래대로"></span>' : ""}</th>`).join("");
   const tableW = cw ? `style="width:${Object.values(cw).reduce((a, b) => a + b, 0)}px;min-width:100%"` : "";
   let h = `<table class="list" ${tableW}><thead><tr>${ths}</tr></thead><tbody>`;
@@ -528,7 +532,7 @@ function bind() {
     const th = e.target.closest("th[data-sort]");
     if (th) {
       const k = th.dataset.sort;
-      state.sort = k === "deadline" ? (state.sort === "deadline" ? "deadline-desc" : "deadline") : k;
+      state.sort = state.sort === k ? k + "-desc" : k;
       return renderContent();
     }
     const stBtn = e.target.closest(".st-btn");
