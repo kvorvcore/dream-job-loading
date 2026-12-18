@@ -422,7 +422,7 @@ function renderContent() {
   $("backBtn").disabled = !state.history.length;
   $("fwdBtn").disabled = !state.future.length;
   $("sortSel").value = state.sort;
-  $("modeBadge").textContent = store.mode === "local" ? "로컬 저장" : store.canEdit ? "Firebase · 편집" : "Firebase · 보기";
+  /* 저장 모드 배지 제거 (로그인 상태는 사이드바 하단에 표시) */
   $("addBtn").style.display = store.canEdit ? "" : "none";
 }
 
