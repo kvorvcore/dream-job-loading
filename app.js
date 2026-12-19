@@ -209,7 +209,7 @@ class LocalStore {
 }
 
 class FireStore {
-  constructor() { this.mode = "firebase"; this.canEdit = false; this.user = null; this.cbs = []; this.jobs = []; }
+  constructor() { this.mode = "firebase"; this.canEdit = false; this.user = null; this.cbs = []; this.jobs = mergeView([]); /* Firestore 응답 전에도 최신 공고를 바로 보여줌 */ }
   async init() {
     const V = "10.12.2";
     const appM = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
