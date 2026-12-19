@@ -339,7 +339,7 @@ function renderSidebar() {
   const collapsed = (() => { try { return JSON.parse(localStorage.getItem("jobdash.collapsed") || "{}"); } catch { return {}; } })();
   const section = (key, title, body) => {
     const c = !!collapsed[key];
-    return `<button class="side-h ${c ? "collapsed" : ""}" data-sec="${key}"><span class="caret">${icon("chev")}</span>${title}</button><div class="side-sec ${c ? "hide" : ""}">${body}</div>`;
+    return `<button class="side-h ${c ? "collapsed" : ""}" data-sec="${key}"><span class="caret">${icon("chev")}</span>${title}</button><div class="side-sec ${c ? "hide" : ""}" data-for="${key}">${body}</div>`;
   };
   let g = "";
   for (const [k, b] of Object.entries(BOARDS)) g += item({ type: "board", key: k }, `${icon(b.icon)}<span>${b.label}</span>`);
