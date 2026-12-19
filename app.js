@@ -761,18 +761,20 @@ function toast(msg) {
 /* ───────────── 시작 ───────────── */
 (async function main() {
   const useFirebase = !!(firebaseConfig && firebaseConfig.apiKey);
+  // Firebase가 늦게 뜨더라도 최신 공고 목록은 먼저 보여줌
+  state.jobs = mergeView([]);
+  store = { mode: "loading", canEdit: false, user: null };
+  bind();
+  bindColumnResize();
+  render();
   store = useFirebase ? new FireStore() : new LocalStore();
   try { await store.init(); }
   catch (err) {
     console.error(err); toast("Firebase 초기화 실패 — 로컬 모드로 전환합니다");
     store = new LocalStore(); await store.init();
   }
-  bind();
-  bindColumnResize();
   store.subscribe((jobs) => {
-    // Firebase 보기 전용 + 아직 비어 있으면 기본 공고를 미리보기로 표시
-    state.jobs = jobs.length || store.mode === "local" ? jobs
-      : (store.loaded ? SEED_JOBS.map((j) => ({ ...j, status: "", memo: "" })) : []);
+    state.jobs = jobs.length || store.mode === "local" || store.loaded ? jobs : state.jobs;
     render();
   });
 })();
