@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>채용공고 대시보드</title>
 <meta name="claude:search" content="macOS Finder 창처럼 생긴 채용공고 대시보드. 뷰티와 마케팅·광고 두 보드로 신입·인턴 공고를 나눠 서류 마감 임박순으로 보고, 정규직·전환형 인턴 같은 말머리와 계약 기간을 표시하며 공고 링크를 바로 연다. 사이드바 스마트 폴더와 출처 태그, 상세 정보 패널이 있는 Finder 스타일 잡 트래커." />
 <link rel="preconnect" href="https://cdn.jsdelivr.net" />
@@ -319,6 +319,19 @@
     .sidebar .side-sec[data-for="smart"] .side-item .cnt{margin-left:5px}
     .sidebar .side-sec[data-for="smart"] .side-item svg{width:14px;height:14px}
   }
+
+  @media (max-width: 720px){
+    html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+    .window{height:100vh;height:100dvh;padding-top:env(safe-area-inset-top)}
+    .toolbar{min-width:0}
+    .toolbar .sort{flex-shrink:1;min-width:0}
+    .toolbar .tb-spacer{display:none}
+    .toolbar .sort select{width:118px;max-width:118px;text-overflow:ellipsis}
+    .toolbar .search{flex:1;min-width:0}
+    .toolbar .search input{width:100%!important;min-width:0}
+    .toolbar .seg,.toolbar .add-btn{flex-shrink:0}
+    .statusbar{padding-bottom:env(safe-area-inset-bottom)}
+  }
 </style>
 </head>
 <body>
@@ -398,6 +411,6 @@
 
 <div class="toast" id="toast"></div>
 
-<script type="module" src="./app.js?v=20261219a"></script>
+<script type="module" src="./app.js?v=20261219b"></script>
 </body>
 </html>
