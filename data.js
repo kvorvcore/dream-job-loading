@@ -6,7 +6,7 @@
 //  type      말머리: "정규직" | "계약직" | "전환형 인턴" | "체험형 인턴" | "인턴" | "아르바이트"
 //  contract  계약·인턴 기간 (예: "3개월"), 정규직 수습은 note에 기재. 없으면 null
 //  start     공고에 명시된 출근 시작일/근무 기간 (예: "2027.01.11 ~ 06.18"), 없으면 null
-//  deadline  "YYYY-MM-DD" 또는 null(채용 시 마감·미확인)
+//  deadline  "YYYY-MM-DD" 또는 null(채용 시 마감·미확인). 마감이 지나도 지우지 않음 → 화면의 '지난 공고' 폴더로 자동 이동
 //  foundAt   이 대시보드에 처음 추가된 날짜 (N 표시용)
 //  verify    원문에서 확인하지 못한 항목 목록 (예: ["마감일", "신입 가능 여부"]). 있으면 '확인 필요' 배지가 붙음
 
@@ -528,4 +528,17 @@ export const SEED_JOBS = [
   { id: "m-epromarket-live", board: "marketing", company: "어업회사법인(주)이프로마켓", title: "수산물 쇼핑몰 라이브커머스 MD·쇼호스트", role: "라이브커머스 MD", career: "경력무관", type: "정규직", contract: null, start: null, location: "경북 포항시 남구", deadline: "2027-02-20", platform: "사람인", url: "https://www.saramin.co.kr/zf_user/jobs/view?rec_idx=55902246", searchUrl: saramin("어업회사법인(주)이프로마켓"), foundAt: "2026-12-23", verify: ["고용형태"], note: "사람인 SNS 직무 목록 기준(12/23 확인, 상세 공고 미확인)" },
   { id: "m-humancore-ns-md", board: "marketing", company: "(주)휴먼코아", title: "[NS홈쇼핑 본사] 쇼핑몰 MD 보조", role: "쇼핑몰 MD 보조", career: "신입·경력", type: "계약직", contract: null, start: null, location: "경기 성남시 분당구", deadline: "2026-12-23", platform: "사람인", url: "https://www.saramin.co.kr/zf_user/jobs/view?rec_idx=55890526", searchUrl: saramin("(주)휴먼코아"), foundAt: "2026-12-23", verify: ["고용형태", "계약 기간"], note: "사람인 SNS 직무 목록 기준(12/23 확인, 상세 공고 미확인). 오늘 마감" },
   { id: "m-incove-sns", board: "marketing", company: "인코브 부산북구점", title: "쇼핑몰 및 SNS 관리/홍보 마케팅", role: "SNS·쇼핑몰 홍보", career: "미확인", type: "정규직", contract: null, start: null, location: "부산 북구", deadline: "2027-01-21", platform: "사람인", url: "https://www.saramin.co.kr/zf_user/jobs/view?rec_idx=55904917", searchUrl: saramin("인코브 부산북구점"), foundAt: "2026-12-23", verify: ["경력 요건", "고용형태"], note: "사람인 SNS 직무 목록 기준(12/23 확인, 상세 공고 미확인)" },
+  // ───────── 지난 공고 (마감 후에도 보관 → 화면의 '지난 공고' 폴더에 표시) ─────────
+  {
+    id: "m-playd", board: "marketing", company: "플레이디",
+    title: "[신입] 2027년 상반기 퍼포먼스마케팅AE (인센티브제)",
+    role: "퍼포먼스 마케팅 AE", career: "신입", type: "인턴", contract: null, start: null,
+    location: "경기 성남시 분당구", deadline: "2026-12-20", platform: "기업 홈페이지",
+    url: "https://playdcareer.ninehire.site/job_posting/p92Ln2sS",
+    searchUrl: saramin("플레이디 퍼포먼스마케팅AE"), foundAt: "2026-12-18",
+    note: "채용 페이지에 '인턴 · 계약직'으로 표기 — 기간은 원문 확인. 마감 12/20은 사람인 목록 기준",
+  },
+  { id: "m-choyu", board: "marketing", company: "초유", title: "[스타트업] 바이럴·컨텐츠·퍼포먼스 마케터 신입 및 경력", role: "바이럴·퍼포먼스 마케팅", career: "경력무관", type: "정규직", contract: null, start: null, location: "서울 금천구", deadline: "2026-12-20", platform: "잡코리아", url: jk(50395201), searchUrl: jobkorea("초유"), foundAt: "2026-12-19", verify: [], note: "" },
+  { id: "m-thesmc", board: "marketing", company: "㈜더에스엠씨", title: "[The SMC] AE · 퍼포먼스마케터 신입/경력", role: "AE·퍼포먼스 마케팅", career: "신입·경력", type: "정규직", contract: null, start: null, location: "서울 강남구", deadline: "2026-12-20", platform: "사람인", url: "https://www.saramin.co.kr/zf_user/jobs/view?rec_idx=55402491", searchUrl: saramin("㈜더에스엠씨"), foundAt: "2026-12-20", verify: ["고용형태"], note: "1/24 마감으로 다시 올라온 공고가 따로 있음(같은 회사 'AE·퍼포먼스마케터 신입/경력 채용'). 사람인 직무별 목록 기준(12/20 확인, 상세 공고 미확인). 오늘(12/20) 마감" },
+  { id: "m-henkel", board: "marketing", company: "헨켈코리아", title: "2027년 상반기 체험형 인턴", role: "부문별 인턴", career: "인턴", type: "체험형 인턴", contract: null, start: null, location: "서울", deadline: "2026-12-22", platform: "링커리어", url: "https://linkareer.com/activity/369467", searchUrl: saramin("헨켈코리아"), foundAt: "2026-12-21", verify: ["언어 요건", "모집 부문", "근무지"], note: "링커리어 기준(12/21 확인). 마감 임박(D-1). 상세 페이지를 열지 못해 직무·요건 미확인" },
 ];
