@@ -285,6 +285,9 @@ function inLocation(j, loc) {
   const excluded = (j.status || "") === "pass";
   if (loc.type === "smart" && loc.key === "excluded") return excluded;
   if (excluded) return false; // 제외한 공고는 다른 목록에서 숨김
+  const applied = (j.status || "") === "applied";
+  if (loc.type === "smart" && loc.key === "applied") return applied;
+  if (applied) return false; // 지원 완료 공고는 '지원 완료' 메뉴에서만 보임
   if (loc.type === "board") return (j.board === loc.key || (j.pending && (!j.board || j.board === "auto"))) && !isPast(j);
   if (loc.type === "platform") {
     const p = PLATFORMS.some((x) => x.v === j.platform) ? j.platform : "기타";
