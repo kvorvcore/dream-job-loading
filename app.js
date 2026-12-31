@@ -121,9 +121,9 @@ function fmtDate(deadline) {
 }
 const isFresh = (j) => { if (!j.foundAt) return false; const n = Math.round((todayKST() - new Date(j.foundAt + "T00:00:00")) / 86400000); return n >= 0 && n <= 2; };
 const deadlineUnknown = (j) => !j.deadline && (j.pending || (needsCheck(j) && j.verify.some((v) => v.includes("마감") || v.includes("모집 여부"))));
-const ddayOf = (j) => deadlineUnknown(j) ? { text: "미확인", cls: "always" } : ddayInfo(j.deadline);
-const dateOf = (j) => deadlineUnknown(j) ? "마감일 미확인" : fmtDate(j.deadline);
-const isPast = (j) => { const n = daysLeft(j.deadline); return n !== null && n < 0; };
+const ddayOf = (j) => j.closedAt ? { text: "마감", cls: "over" } : deadlineUnknown(j) ? { text: "미확인", cls: "always" } : ddayInfo(j.deadline);
+const dateOf = (j) => j.closedAt ? `${j.deadline ? fmtDate(j.deadline) : "채용 시 마감"} · 조기 마감` : deadlineUnknown(j) ? "마감일 미확인" : fmtDate(j.deadline);
+const isPast = (j) => { if (j.closedAt) return true; const n = daysLeft(j.deadline); return n !== null && n < 0; }; // closedAt: 마감일 전에 조기 마감된 것을 확인한 날
 
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : "#");
