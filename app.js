@@ -270,6 +270,7 @@ class FireStore {
 /* ───────────── 상태 ───────────── */
 const state = {
   jobs: [],
+  checked: new Set(), // 여러 개 선택(체크박스)
   loc: { type: "board", key: "beauty" },
   history: [], future: [],
   view: localStorage.getItem("jobdash.view") || "list",
@@ -392,13 +393,15 @@ function renderList(list) {
   const cw = loadColWidths(); // { key: px } — 사용자가 드래그로 정한 너비
   const sortedMark = (c) => (c.sort && (state.sort === c.sort || state.sort === c.sort + "-desc")) ? "sorted" : "";
   const arrow = (c) => !c.sort ? "" : state.sort === c.sort + "-desc" ? " ▾" : state.sort === c.sort ? " ▴" : "";
-  const ths = COLS.map((c, i) => `<th class="${c.cls || ""} ${sortedMark(c)}" data-col="${c.key}" ${c.sort ? `data-sort="${c.sort}"` : ""} style="width:${cw && cw[c.key] ? cw[c.key] + "px" : c.w}">${c.label}${arrow(c)}${i < COLS.length - 1 ? '<span class="col-resizer" title="드래그해서 너비 조절 · 더블클릭하면 원래대로"></span>' : ""}</th>`).join("");
+  const allOn = list.length > 0 && list.every((j) => state.checked.has(j.id));
+  const someOn = !allOn && list.some((j) => state.checked.has(j.id));
+  const ths = COLS.map((c, i) => `<th class="${c.cls || ""} ${sortedMark(c)}" data-col="${c.key}" ${c.sort ? `data-sort="${c.sort}"` : ""} style="width:${cw && cw[c.key] ? cw[c.key] + "px" : c.w}">${i === 0 ? `<input type="checkbox" class="chk allchk" title="전체 선택" ${allOn ? "checked" : ""} ${someOn ? 'data-some="1"' : ""}>` : ""}${c.label}${arrow(c)}${i < COLS.length - 1 ? '<span class="col-resizer" title="드래그해서 너비 조절 · 더블클릭하면 원래대로"></span>' : ""}</th>`).join("");
   const tableW = cw ? `style="width:${Object.values(cw).reduce((a, b) => a + b, 0)}px;min-width:100%"` : "";
   let h = `<table class="list" ${tableW}><thead><tr>${ths}</tr></thead><tbody>`;
   list.forEach((j, i) => {
     const d = ddayOf(j); const st = statusOf(j.status);
-    h += `<tr data-id="${esc(j.id)}" class="${state.sel === j.id ? "sel" : ""} ${isPast(j) ? "past" : ""}">
-      <td class="c-name"><div class="name-cell"><span class="mini-folder">${folderSVG("m" + i)}</span><span class="t">${pendingPill(j)}${typePill(j.type)}${checkPill(j)}<span class="tt">${esc(j.title)}</span>${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}<span class="co-m">${periodText(j) ? esc(periodText(j)) + " · " : ""}${esc(j.company)}</span></span></div></td>
+    h += `<tr data-id="${esc(j.id)}" class="${state.sel === j.id ? "sel" : ""} ${isPast(j) ? "past" : ""} ${state.checked.has(j.id) ? "checked" : ""}">
+      <td class="c-name"><div class="name-cell"><input type="checkbox" class="chk rowchk" data-chk="${esc(j.id)}" ${state.checked.has(j.id) ? "checked" : ""} title="선택"><span class="mini-folder">${folderSVG("m" + i)}</span><span class="t">${pendingPill(j)}${typePill(j.type)}${checkPill(j)}<span class="tt">${esc(j.title)}</span>${isFresh(j) ? '<span class="newb" title="새로 뜬 공고">N</span>' : ""}<span class="co-m">${periodText(j) ? esc(periodText(j)) + " · " : ""}${esc(j.company)}</span></span></div></td>
       <td class="col-co sub">${esc(j.company)}</td>
       <td class="c-date sub">${dateOf(j)}</td>
       <td class="c-dday"><span class="dday ${d.cls}">${d.text}</span></td>
@@ -428,6 +431,8 @@ function renderGrid(list) {
 
 function renderContent() {
   const list = visibleJobs();
+  const visIds = new Set(list.map((j) => j.id));
+  for (const id of [...state.checked]) if (!visIds.has(id)) state.checked.delete(id);
   if (!list.length) {
     $("content").innerHTML = `<div class="empty">${folderSVG("e")}<div>${state.q ? "검색 결과가 없습니다" : "이 폴더에 항목이 없습니다"}</div></div>`;
   } else {
@@ -445,7 +450,34 @@ function renderContent() {
   $("sortSel").value = state.sort;
   /* 저장 모드 배지 제거 (로그인 상태는 사이드바 하단에 표시) */
   $("addBtn").style.display = store.canEdit ? "" : "none";
+  renderBulkBar();
+  const all = $("content").querySelector(".allchk");
+  if (all && all.dataset.some) all.indeterminate = true;
 }
+
+/* ───────────── 여러 개 한 번에 상태 바꾸기 ───────────── */
+function renderBulkBar() {
+  let bar = document.getElementById("bulkBar");
+  const n = state.checked.size;
+  if (!n) { if (bar) bar.remove(); return; }
+  if (!bar) { bar = document.createElement("div"); bar.id = "bulkBar"; bar.className = "bulk-bar"; document.body.appendChild(bar); }
+  bar.innerHTML = `<span class="bulk-n">${n}개 선택</span><span class="bulk-sep"></span>` +
+    STATUS.map((st) => `<button data-bulk="${st.v}"><span class="dot" style="background:${st.color};margin:0"></span>${st.label}</button>`).join("") +
+    `<span class="bulk-sep"></span><button class="bulk-clear" data-bulk-clear="1">선택 해제</button>`;
+}
+document.addEventListener("click", async (e) => {
+  if (e.target.closest("[data-bulk-clear]")) { state.checked.clear(); renderContent(); return; }
+  const b = e.target.closest("[data-bulk]"); if (!b) return;
+  if (!store.canEdit) { toast("로그인해야 상태를 바꿀 수 있어요"); return; }
+  const ids = [...state.checked]; const v = b.dataset.bulk;
+  const bar = document.getElementById("bulkBar"); if (bar) bar.classList.add("busy");
+  try {
+    for (const id of ids) await store.upsert({ id, status: v });
+    state.checked.clear();
+    toast(`${ids.length}개를 '${statusOf(v).label}'(으)로 바꿨어요`);
+  } catch (err) { console.error(err); toast("일부를 바꾸지 못했어요. 다시 시도해 주세요"); }
+  renderContent();
+});
 
 function renderInspector() {
   const j = state.jobs.find((x) => x.id === state.sel);
@@ -532,6 +564,20 @@ function bind() {
 
   $("content").addEventListener("click", (e) => {
     if (e.target.closest(".col-resizer") || colDrag.justEnded) { colDrag.justEnded = false; return; }
+    const rc = e.target.closest(".rowchk");
+    if (rc) {
+      e.stopPropagation();
+      const id = rc.dataset.chk;
+      if (rc.checked) state.checked.add(id); else state.checked.delete(id);
+      return renderContent();
+    }
+    const ac = e.target.closest(".allchk");
+    if (ac) {
+      e.stopPropagation();
+      const list = visibleJobs();
+      if (ac.checked) list.forEach((j) => state.checked.add(j.id)); else state.checked.clear();
+      return renderContent();
+    }
     const th = e.target.closest("th[data-sort]");
     if (th) {
       const k = th.dataset.sort;
